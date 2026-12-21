@@ -23,7 +23,14 @@ November outage is no longer a blocker for those posts.
 
 Canonical run: https://github.com/JuriBuora/JuriBuora.github.io/actions/runs/50816720493
 Companion run: https://github.com/JuriBuora/juribuora-cyber-site/actions/runs/50816764123
-Deploy verification pending. No new standalone lab warranted by this review.
+Final verification COMPLETE: canonical workflow success and HTTP200 with expected
+article. First companion run succeeded but retained a 288-entry inventory; its
+JSON289 returned404. Second sync run 50817288211 completed successfully and
+/blog/289 returns200; JSON body matches canonical exactly. Earlier shell had
+continued after failed live check and prematurely recorded shape29 proof; corrected
+by second deployment and actual successful body comparison. No source changes
+were needed. No editorial comments appear in new article. No new standalone lab warranted by this review.
 No source-repo changes. Inherited observation log changes excluded from commits.
 
-21-12-2026 14:59
+
+21-12-2026 15:05

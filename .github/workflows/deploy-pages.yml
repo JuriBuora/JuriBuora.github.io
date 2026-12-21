@@ -30,6 +30,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
+      - name: Validate blog dates
+        run: python3 scripts/check-blog-dates.py
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 

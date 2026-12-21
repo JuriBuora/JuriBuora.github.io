@@ -24,6 +24,13 @@ canonical Markdown file must be mirrored into the vault named exactly
   corresponding Obsidian mirrors after checking their old bytes match the
   canonical source. Preserve and report independently modified notes.
 
+- Publish at most one Blog post per editorial date, preserving Day order. Aim
+  for one new article every one or two days when distinct, evidenced work exists.
+  Run `python3 scripts/check-blog-dates.py` before publishing. Retain redirects
+  when an authorized date correction changes an existing public URL.
+
 15-09-2026 06:49
 
 20-11-2026 22:15
+
+21-12-2026 15:12

@@ -23,7 +23,7 @@ Do not redo: topic selection, renumbering. No new lab was written; Lab 49 is sti
 
 Days 318-323, dated 25 to 30 December 2026, commit 643328d. Topics: dead alert path, SSH key limited to one command, AI traffic rerouted by an app, drift check of all deployed files, automatic email replies, video check timeout label. The "not used yet" topics above are therefore used.
 
-- Release: `juribuora-site-release.timer` on ubuntu-server, every 30 minutes, starts a build when a due post is missing. GitHub schedules are the backup. The Mac LaunchAgent is not installed; the companion README still names the Mac.
+- Release: `juribuora-site-release.timer` on ubuntu-server, every 30 minutes, starts a build when a due post is missing. GitHub schedules are the backup. The Mac LaunchAgent is not installed; the companion README was corrected on 24-12.
 - Checked: hidden today (404), all six appear in a future-dated Jekyll build, companion sync shows 318 posts for 25-12 and 323 for 30-12, Obsidian copies identical.
 - Not yet observed: the first real release, 25-12.
 - Next free number is Day 324, next free date 31-12-2026.

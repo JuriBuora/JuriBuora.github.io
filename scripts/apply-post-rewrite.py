@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 VAULT = Path.home() / ("Library/Mobile Documents/iCloud~md~obsidian/Documents/Obsidian Vault/"
                        "z STUDYING/CYBERSECURITY/z DAILY")
 LEDGER = ROOT / "handoff/blog-rewrite-ledger.json"
-PRIVATE = [r"(?<![\d.])(?!10\.211\.|127\.|10\.0\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|0\.0\.0\.0|8\.8\.|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.)\d{1,3}(?:\.\d{1,3}){3}(?![\d.])",
+PRIVATE = [r"(?<![\d.])(?!10\.211\.|127\.|10\.0\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|0\.0\.0\.0|255\.255\.|8\.8\.|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.)\d{1,3}(?:\.\d{1,3}){3}(?![\d.])",
            r"(?i)\.ts\.net|@lid|/Users/juribuora|/home/juri\b", r"(?i)\b(girlfriend|aurora|antonella|reika)\b",
            r"\+39|gho_|ghp_|sk-[A-Za-z0-9]{8}", r"(?i)webcheckup|nuntorium", r"[\w.]+@(?:gmail|icloud|outlook)\.\w+"]
 

@@ -30,7 +30,7 @@ def check(draft, image, verbose):
     def run(code):
         nonlocal where
         shell = ["docker", "exec", "-i", "-w", where, box, "bash"] if box else ["bash"]
-        out = subprocess.run(shell, input="umask 002\n" + code + "\necho \"@@$PWD\"\n", cwd=None if box else where, text=True,
+        out = subprocess.run(shell, input="exec 2>&1; umask 002\n" + code + "\necho \"@@$PWD\"\n", cwd=None if box else where, text=True,
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60).stdout
         out, _, there = out.rpartition("@@")
         where = there.strip() or where

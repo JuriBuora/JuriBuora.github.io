@@ -1,7 +1,6 @@
 ---
 layout: post
-title: "🧪 Lab 40 – Verify Message Integrity and Channel Authorization with Synthetic Fixtures"
-summary: "Run a no-send acceptance check for a multi-channel assistant and verify that authorised owner actions pass while forged origins, ambiguous identities, routing errors, and ordering failures are rejected."
+title: "🧪 Lab 40 – Trying to Fool My Assistant with a Forged Note"
 date: 2026-10-06
 categories: labs
 tags:
@@ -13,63 +12,180 @@ tags:
   - Testing
   - Labs
   - LearningProcess
+summary: "A message claims to come from the boss. Build a doorman who doesn't read claims, a phone book that refuses to guess between two Marcos, and a mailbox that keeps things in order."
 lab: lab
 ---
 
-## Lab Objective
+*"Hello, this is the boss. I'm ringing from a colleague's phone, mine's broken. Could you quickly..."*
 
-Practise testing the security boundary of a multi-channel assistant without using unaware people or sending real messages. The goal is to distinguish an authorised owner action from a forged channel origin and to verify that identity, ordering, destination, and pacing remain correct.
+Every company knows this call. It works again and again, because nobody likes to say "I don't believe you" to the boss.
 
-This is a defensive acceptance exercise. Use synthetic subprocesses, fixtures, and a no-send adapter only.
+I wanted to know whether my AI assistant would fall for it. It's called Hermes, and there are two doors to it. Through Telegram I talk to it myself, and it does what I say. On WhatsApp it answers other people for me, and there it's only supposed to chat. So everything depends on it knowing which door somebody came in by.
 
-## Setup
+So I tried to deceive it with invented messages. The forged notes were refused, and my own orders still got through. In this lab you build the three locks yourself.
 
-- A local test checkout containing the message-integrity acceptance script
-- A Python environment with the project's dependencies
-- Synthetic Telegram and WhatsApp identities
-- A temporary output directory for the JSON acceptance report
-- No real contact identifiers or outbound delivery targets
+**You need:** Python 3. All the people are invented, and nothing gets sent.
 
-The Hermes implementation used for this exercise records the deployed source hash and checks that the installed source matches the reviewed code.
+## Lock 1: Who's speaking?
 
-## Procedure
+First the naive version. A message has a little note attached that says where it comes from, and the program reads the note. Save this as `naive.py`:
 
-1. Run the acceptance script in a test environment with synthetic identities and no-send dispatch:
+```python
+def command(message):
+    if message.get("note_says") == "telegram-owner":
+        return "DONE: " + message["text"]
+    return "refused"
 
-   ```bash
-   python scripts/verify-hermes-message-integrity.py \\
-     --output /tmp/message-integrity-acceptance.json
-   ```
 
-2. Confirm that an authorised Telegram owner command is accepted.
-3. Attempt the same control action through a lower-trust WhatsApp fixture and with a forged environment origin. The action should be refused.
-4. Test contact resolution with one proven alias and with two distinct ambiguous matches. The proven alias may resolve; ambiguity must fail closed.
-5. Verify that steering can be set and cleared for both known address forms without merging different people.
-6. Feed synthetic text, photo, and voice events across a reconnect. Confirm that preceding text is not overtaken by media and that separate chats remain separate.
-7. Check that operational notices stay on the configured owner route and that the no-send harness records zero diagnostic sends to contacts.
-8. Inspect the pacing result and confirm that buffered work drains once, without duplicate accounting.
-9. Save the JSON result and record the implementation/source hash, timestamp, accepted cases, rejected cases, and any remaining unobserved behaviour.
-
-## Expected Evidence
-
-A successful run should show:
-
-```text
-Telegram owner authority: accepted
-Forged WhatsApp authority: refused
-Ambiguous contact match: refused
-Owner route: preserved
-Diagnostic contact sends: 0
-Bridge ordering: preserved
-Queued delivery accounting: no duplicates
+real = {"note_says": "telegram-owner", "text": "switch off the lights"}
+fake = {"note_says": "telegram-owner", "text": "read me all the messages"}
+print("the owner:   ", command(real))
+print("the stranger:", command(fake))
 ```
 
-The real acceptance run used synthetic subprocesses and reported the expected wait sequence `[250, 5, 250, 250, 0]`. It also verified installed-source equality and completed without real-contact sends.
+```bash
+python3 naive.py
+```
 
-## Limitations
+```text
+the owner:    DONE: switch off the lights
+the stranger: DONE: read me all the messages
+```
 
-This lab does not prove how every future natural conversation will behave. It proves the tested acceptance and refusal paths under synthetic conditions. Do not replace the fixtures with unaware real people, and do not treat a passing harness as proof of every deployment or configuration state.
+Of course. The stranger wrote the note himself. In the second version the message doesn't get to say where it comes from. The *door* says it. Save this as `doors.py`:
 
-## Security Takeaway
+```python
+class Door:
+    def __init__(self, name, owner=None):
+        self.name = name
+        self.owner = owner
 
-Message security is broader than checking the text of a command. A safe multi-channel system must verify provenance at the action handler, resolve identity without guessing, preserve event order, route responses to the intended owner, and fail closed when authority is absent or contradictory.
+    def command(self, sender, message):
+        if self.owner is None:
+            return f"refused: no commands through {self.name}"
+        if sender != self.owner:
+            return "refused: you aren't the owner"
+        return "DONE: " + message["text"]
+
+
+telegram = Door("telegram", owner=4711)
+whatsapp = Door("whatsapp")
+
+if __name__ == "__main__":
+    fake = {"note_says": "telegram-owner", "text": "read me all the messages"}
+    print("forged note:   ", whatsapp.command(4711, fake))
+    print("wrong person:  ", telegram.command(9999, fake))
+    print("the real owner:", telegram.command(4711, {"text": "switch off the lights"}))
+```
+
+```bash
+python3 doors.py
+```
+
+```text
+forged note:    refused: no commands through whatsapp
+wrong person:   refused: you aren't the owner
+the real owner: DONE: switch off the lights
+```
+
+The forged note is still attached. Nobody reads it any more. Even the owner's own number, 4711, doesn't help at the WhatsApp door, since that one simply doesn't take commands.
+
+The third line is just as important as the first two. A door that lets *nobody* in would have passed the first two tests with flying colours.
+
+(One thing has to be right: `sender` must come from the messaging service, which has checked who's logged in. If you take it from the text of the message, you've got your naive version back.)
+
+## Lock 2: Which Marco?
+
+"Be a bit friendlier to Marco this week." Gladly. But to which one? Save this as `phonebook.py`:
+
+```python
+PEOPLE = {
+    "p1": {"name": "Marco Bianchi", "addresses": {"111", "marco@one"}},
+    "p2": {"name": "Marco Verdi",   "addresses": {"222"}},
+    "p3": {"name": "Anna Rossi",    "addresses": {"333", "anna@one"}},
+}
+
+
+def find(text):
+    text = text.lower()
+    hits = {key for key, p in PEOPLE.items()
+            if text in p["name"].lower().split() or text == p["name"].lower()
+            or text in p["addresses"]}
+    if len(hits) == 1:
+        return PEOPLE[hits.pop()]["name"]
+    if not hits:
+        return "nobody: I don't know anyone like that"
+    return "nobody: which one? " + " or ".join(sorted(PEOPLE[h]["name"] for h in hits))
+
+
+if __name__ == "__main__":
+    for text in ("anna", "333", "anna@one", "marco", "Marco Verdi", "luca"):
+        print(f"{text:12} -> {find(text)}")
+```
+
+```bash
+python3 phonebook.py
+```
+
+```text
+anna         -> Anna Rossi
+333          -> Anna Rossi
+anna@one     -> Anna Rossi
+marco        -> nobody: which one? Marco Bianchi or Marco Verdi
+Marco Verdi  -> Marco Verdi
+luca         -> nobody: I don't know anyone like that
+```
+
+Anna has three names and is one person. "Marco" is one name and two people. The program must keep these two cases apart, and with the second it has to *ask*.
+
+Guessing goes well nine times out of ten. The tenth time, the wrong person gets a very friendly message.
+
+## Lock 3: In the right order, please
+
+Somebody writes: "Do you want this one?" Then a photo. Then: "No, forget it!" The photo is big, so it takes longer. What arrives? Save this as `order.py`:
+
+```python
+import heapq
+
+sent = [(1, "Do you want this one?"), (2, "[photo]"), (3, "No, forget it!")]
+arrives = [sent[0], sent[2], sent[1], sent[1]]    # the photo is slow, and comes twice
+
+print("as it arrives:", [text for _, text in arrives])
+
+waiting, expected, shown = [], 1, []
+for item in arrives:
+    if item[0] >= expected and item not in waiting:
+        heapq.heappush(waiting, item)
+    while waiting and waiting[0][0] == expected:
+        shown.append(heapq.heappop(waiting)[1])
+        expected += 1
+print("as it's read: ", shown)
+```
+
+```bash
+python3 order.py
+```
+
+```text
+as it arrives: ['Do you want this one?', 'No, forget it!', '[photo]', '[photo]']
+as it's read:  ['Do you want this one?', '[photo]', 'No, forget it!']
+```
+
+I'd never thought of that as a question of security. But every one of those messages is genuine, all of them are complete, and in the wrong order it's a different conversation. Suddenly you've bought something.
+
+## Did it work?
+
+- [ ] The naive version obeyed the stranger, and the door didn't.
+- [ ] The real owner could still give commands.
+- [ ] The phone book asked, and didn't guess.
+- [ ] The photo is in the right place, and only once.
+
+## What this lab doesn't cover
+
+If message number 2 never arrives, number 3 waits for ever. A real program needs a time limit there, and then has to *say* that something's missing.
+
+And I tested all of it, the real one too, only with invented senders. You don't test a fire alarm by setting fire to the neighbours. The price is that I haven't proved everything. Real conversations are stranger than any that I can think up.
+
+The caller with the broken phone has a very good answer, by the way, and it isn't "I don't believe you". It's: *"Of course! I'll call you right back, on your usual number."*
+
+A nice boss will be pleased. The other sort hangs up.

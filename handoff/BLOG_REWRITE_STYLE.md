@@ -13,3 +13,13 @@ Approved samples: Days 12, 240, 277. Progress: `handoff/blog-rewrite-ledger.json
 - Per batch: read the old post fully, draft, apply, date guard, strict build, push, check live.
 
 24-12-2026 16:10
+
+## Labs, case studies, reports and site pages (added 24-12-2026)
+
+The same style covers the whole site: labs, case studies, reports, and the page texts in `juribuora-cyber-site/src/data` (Italian and English change together).
+
+- Labs are things to follow along: what you need, the commands, the real output, what it does not cover. Test the code with `scripts/run-lab-code.py <file>` (needs Docker).
+- No straight double quotes in a `summary`. Read the full output of the apply script: a refused file is only one line.
+- Local Jekyll build: set `LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8`, otherwise the theme fails with "Invalid US-ASCII character".
+
+24-12-2026 22:46

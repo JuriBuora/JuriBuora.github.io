@@ -78,5 +78,3 @@ The operating system's permission configuration still allows a direct call to th
 This was a single-user system. The report is written from the records made at the time. The original caller was never identified, and the report does not claim otherwise.
 
 *Written up on 1 October 2026 from the records made at the time. The date at the top places this report next to the events it describes.*
-
-<!-- 01-10-2026 22:59 -->

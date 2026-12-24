@@ -4,4 +4,4 @@ title: "Home"
 permalink: /
 ---
 
-This is my public cybersecurity learning log: daily notes, hands-on labs, diagrams, and reflections from the process of building junior-level security skills.
+I'm learning cybersecurity and writing down how it's going: what I built, what broke, and what I finally understood. Open any post you like. You don't need to have read the others, or to know anything about computers.

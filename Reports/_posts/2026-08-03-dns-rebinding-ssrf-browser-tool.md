@@ -105,5 +105,3 @@ I have not assigned a numeric score. The rating above is my own reasoning, state
 Related reading on this site: the case study in the portfolio, and the lab where I rebuild a small version of the guard and attack it.
 
 *Written up on 1 October 2026 from the records made at the time. The date at the top places this report next to the events it describes.*
-
-<!-- 01-10-2026 22:59 -->

@@ -148,5 +148,3 @@ The supervision layer that enforced independent checks is currently switched off
 - It is a self-assessment by the person who built the system. I know it well and I am also the person most likely to be blind to its weak points.
 - No external test was performed. Unknown vulnerabilities are, by definition, not in the register.
 - The ratings are qualitative judgements on a standard scale. They rank the risks against each other. They are not measurements.
-
-<!-- 01-10-2026 22:59 -->

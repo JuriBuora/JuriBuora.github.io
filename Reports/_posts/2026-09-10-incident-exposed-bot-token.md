@@ -84,5 +84,3 @@ The fix was to give it its own bot identity and token, separate from the gateway
 No evidence of misuse was found, which is not proof that none occurred. The report is written from the records made at the time.
 
 *Written up on 1 October 2026 from the records made at the time. The date at the top places this report next to the events it describes.*
-
-<!-- 01-10-2026 22:59 -->

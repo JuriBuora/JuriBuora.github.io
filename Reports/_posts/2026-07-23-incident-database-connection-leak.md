@@ -81,5 +81,3 @@ During diagnosis, my own verification traffic was enough to push the already-lea
 The measurements are from the day and were not re-run for this write-up. The service is local and single-user, so "outage" here means I could not reach my own tools.
 
 *Written up on 1 October 2026 from the records made at the time. The date at the top places this report next to the events it describes.*
-
-<!-- 01-10-2026 22:59 -->

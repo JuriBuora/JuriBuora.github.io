@@ -1,55 +1,50 @@
 ---
 layout: post
-title: "Supervising an AI Agent: Approvals, Audit Logs and Recovery Before It Acts"
-summary: "I designed and tested a supervision layer for a local AI agent: task-scoped permissions, approvals, audit records and restart-safe controls. Feature-flagged and fixture-tested, not live."
+title: "Built a Supervisor That Makes an AI Agent Ask Before It Acts"
+summary: "An AI agent that can change files needs a boss. I built one that writes every job down, asks me before risky steps and survives a crash. Tested on sample jobs here; the live trial came later."
 date: 2026-07-17
 categories: portfolio-material
 tags: [Cybersecurity, AutomationSecurity, LeastPrivilege, Approvals, Auditability]
 number: 1
 ---
 
-## Summary
+An AI agent is a program that takes a request in plain words and then does things: writes files, changes code, starts and stops services. Mine runs on my own computer. That makes it useful, and it also means that a misunderstood sentence can delete something.
 
-I designed and tested a staged supervision layer for a local AI-agent workflow. The goal was not to make an agent act more freely. It was to make sensitive work traceable, reviewable, and recoverable before allowing it to affect files, services, or deliveries.
+So I built it a supervisor. This is a second program that stands between the agent and anything sensitive, a bit like the person at a building site who has to sign before anybody starts drilling.
 
-The implementation remained feature-flagged and fixture-tested while the production path stayed unchanged. That boundary matters: a passing test suite is evidence that the feature works in its intended test scope, not proof that it should silently become the new default.
+## The questions I couldn't answer before
 
-## Problem
+When the agent simply worked away in a chat window, I had no good answer to any of these:
 
-An assistant that can create files, change code, manage services, or deliver results has privileged capability. Treating every request as ordinary chat would erase the security questions that matter most:
+- What exactly did I ask for, and how will I know it's done?
+- Which steps should have waited for my yes?
+- If I send the same message twice, does it do the job twice?
+- If the computer crashes halfway through, what happens to the job?
 
-- What was requested, and what outcome was agreed?
-- Which actions require approval?
-- Can a repeated message trigger duplicate work?
-- What happens if a process crashes while a task or delivery is in progress?
-- Can an operator inspect state without depending on the main chat channel?
+## What I built
 
-## Controls Implemented
+- **A job sheet, written first.** Before the first risky step, the task is saved to a small database: what was asked, what counts as done, what the agent may touch.
+- **A sorting step.** Questions go straight through. Anything that creates or changes something becomes a supervised job.
+- **Approvals.** Sensitive steps stop and wait for me, and my answer is recorded too.
+- **A memory for repeats.** A message that arrives twice doesn't start two jobs, and a notification isn't sent twice after a crash.
+- **A side door for me.** I can look at jobs and stop them from the command line or a private page, even if the chat isn't working.
 
-- Classified read-only conversational requests separately from requests that create artifacts, change systems, or need multiple stages.
-- Created a durable task record before the first sensitive side effect.
-- Recorded task criteria, source channel, priority, scoped permissions, approval decisions, and lifecycle events.
-- Added idempotency and restart recovery so redelivery or a crash cannot silently duplicate a task or notification.
-- Kept an emergency CLI and a loopback-only, token-protected task inbox independent of the primary chat route.
-- Preserved existing production behavior behind an unset feature flag while the new path was verified with injected fixtures.
+It was all behind a switch that was off by default. Until I flipped it, my normal setup didn't change at all.
 
-## Evidence
+## How I tested it
 
-- A two-process test showed a supervised task could be read from a fresh process before its first injected mutation.
-- Restart tests confirmed that task commands and notifications survived process boundaries without duplicate completion delivery.
-- The Phase 7 regression suite passed 186 tests; the fallback-client expansion passed 201 tests.
-- The system was deliberately left off in normal operation: no production database, listener, or service was introduced during these phases.
+I started a job in one program, closed it, and checked that a completely fresh one could read the job sheet *before* the first change was made. I restarted things in the middle of tasks and looked for duplicates. There were none. At this stage 186 automatic tests passed, and 201 after I had added a backup route.
 
-## Security Relevance
+All of that was with sample jobs. No real work had gone through it yet, and I said so.
 
-This project applies familiar security principles to modern automation:
+## What happened next
 
-- **Least privilege:** capabilities are scoped to the task rather than assumed globally.
-- **Separation of duties:** approval and inspection are independent from the agent action path.
-- **Auditability:** state changes and deliveries have durable records.
-- **Fail-safe defaults:** a request that looks sensitive moves into supervised handling; a flag must be explicitly enabled before state-changing controls operate.
-- **Availability:** recovery behavior is tested across restart and crash scenarios, not assumed from an in-memory happy path.
+The next day I started a live trial, and it was humbling. In 17 days, two different real tasks were finished. On 3 August I switched it off. [The supervisor's own page](https://juribuora.com/workstation/supervisor/) tells that story with all the numbers.
 
-## Key Takeaway
+I'm leaving this case study here because the controls did what they were built to do. It's the usefulness that wasn't there.
 
-The important lesson is that trustworthy automation is not a more capable chatbot. It is a system with boundaries, evidence, operator controls, and a cautious path to production.
+## What I learned
+
+186 passing tests told me that the brakes worked. They didn't tell me whether the car was going anywhere. These days I measure both.
+
+*Built with AI coding tools. I decided on the rules, the tests and when to stop.*

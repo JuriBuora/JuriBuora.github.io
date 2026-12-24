@@ -98,5 +98,3 @@ A backup that runs by hand and fails on the schedule is a common trap. The sched
 One drill, on one date, for a single-user system. A backup strategy is only current as of its last successful restore.
 
 *Written up on 1 October 2026 from the records made at the time. The date at the top places this report next to the events it describes.*
-
-<!-- 01-10-2026 22:59 -->

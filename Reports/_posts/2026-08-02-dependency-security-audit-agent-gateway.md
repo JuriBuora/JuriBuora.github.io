@@ -94,5 +94,3 @@ During the same repair, the gateway's health check kept reporting the model rout
 - Advisories are published continuously. "Zero findings" was true on 1 August 2026 and needs re-checking on a schedule.
 
 *Written up on 1 October 2026 from the records made at the time. The date at the top places this report next to the events it describes.*
-
-<!-- 01-10-2026 22:59 -->

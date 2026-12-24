@@ -6,36 +6,27 @@ permalink: /about/
 
 # From Zero to Cybersecurity
 
-This site documents my path into cybersecurity in public.
+I'm Juri. I'm learning cybersecurity, and this is my diary of it.
 
-It is not a bootcamp landing page and not a claim that I am already an expert. It is a structured learning log where I document what I study, what I build, what I break, what I misunderstand, and what I eventually learn to explain properly.
+I write about one day at a time: something I studied, built, broke, or finally understood after getting it wrong. I'm looking for a first job in IT operations, automation or security, and I'd rather show you how I work than tell you that I'm motivated.
 
-## Goal
+## What you'll find here
 
-My objective is to build solid cybersecurity foundations through consistent practice, careful documentation, and steady improvement.
+- **[Blog](/Blog/)**: one post per day. Every post stands on its own, so you can begin anywhere.
+- **[Labs](/Labs/)**: exercises you can copy and try yourself, step by step.
+- **[Reports](/Reports/)**: finished documents, such as an incident report or an audit, written the way you'd hand them to a colleague.
+- **[Portfolio](/Portfolio-Material/)**: the bigger projects, from the problem to the result.
 
-I am focusing on:
+## What I'm studying
 
-- networking fundamentals
-- Linux and command-line workflows
-- web technologies and HTTP
-- security concepts and attacker behavior
-- SOC-style triage and detection thinking
-- clear technical documentation
-- the Google Cybersecurity Certificate, which I am actively completing alongside the labs documented here
+Networks, Linux, how websites work, how attackers think, and how you notice them. I've finished five courses of the Google Cybersecurity Certificate and I'm working on the rest. At home I run a small Linux server with a personal AI assistant on it. It teaches me at least as much, mostly by breaking.
 
-## Approach
+## How I write
 
-I am trying to learn in a way that makes my thinking visible:
+- In simple words. If I can't explain something simply, I haven't understood it yet.
+- With the real numbers, and with the mistakes left in.
+- With a clear line between what I tested and what I only believe.
 
-- hands-on labs instead of passive watching
-- notes that explain the reasoning, not just the answer
-- screenshots and command output when useful
-- mistakes documented instead of hidden
-- follow-up questions written down for later study
+I build with AI tools and I say so. What gets built, what counts as proof and when to stop are my decisions.
 
-## Why public
-
-Publishing the work helps me stay accountable and gives other learners and practitioners something concrete to discuss.
-
-The point is not to look perfect. The point is to show progress, discipline, honesty, and the ability to learn from evidence.
+There's a faster version of this site, with an overview of my projects, at [juribuora.com](https://juribuora.com/).

@@ -1,8 +1,8 @@
 ---
 layout: post
-title: "Moving the Hermes Agent Gateway to Ubuntu"
+title: "Moved My AI Assistant from a Laptop to a Linux Server That Never Sleeps"
 slug: "hermes-ubuntu-migration-case-study"
-summary: "How I adapted an open-source assistant deployment for Ubuntu, checked installed components and service health, and kept deployment evidence separate from feature acceptance."
+summary: "My AI assistant used to vanish whenever I closed my laptop. I moved it to a small Linux server that's always on, found out what still depends on the Mac, and checked that it was really running."
 date: 2026-11-25
 categories: portfolio-material
 number: 12
@@ -10,64 +10,80 @@ tags: [Linux, Ubuntu, Automation, ServiceOperations, Verification]
 portfolio: true
 ---
 
-## Context
+Hermes, my personal AI assistant, lived on my laptop. I write to it from my phone, and it looks things up, keeps my calendar and does small jobs. It worked very well until I closed the lid. Then I had an assistant who was asleep in a rucksack.
 
-I adapted and deployed **Hermes Agent, the open-source project by Nous Research**, on Ubuntu. My contribution was the migration and integration work around the existing agent: deployment support, dependency handling, calendar integration and operational verification. I did not create the Hermes core or its underlying messaging transport.
+At the end of October 2026 I moved it to a small computer at home that runs **Ubuntu Linux** and never sleeps.
 
-The engineering problem was making a useful assistant deployment understandable and maintainable. A successful installation command would establish very little by itself. I needed to know which service was running, whether it continued reporting health, and whether selected installed components matched the implementation I intended to deploy.
+Hermes itself is a free, open-source program by Nous Research. I didn't write it. My part was moving it, adapting it, adding my own extensions, and keeping it running.
 
-This case study describes evidence reviewed on **25 November 2026**, rather than an automatically updated service-status page.
+## What had to be done
 
-## Implementation decisions
+**It has to start by itself.** On the server, Hermes is a proper system service. Linux starts it when the machine boots, starts it again if it crashes, and keeps a diary of it all.
 
-I used managed Linux services so that process lifecycle and service results could be inspected independently of an interactive terminal. Runtime health information provides another observation: a process can exist while the application has stopped making useful progress. Service state and a fresh application heartbeat answer different questions, so I kept both.
+**It has to find its tools.** A program that's worked for months on one computer has quietly got used to a hundred things being there. On the new one they aren't. You find them one after the other, and always the one you'd forgotten.
 
-Dependency handling was part of the migration rather than something to infer from a green service indicator. I retained explicit distinctions between the gateway's own availability and the optional capabilities it can request. Some optional capabilities still depend on workstation services. Moving the gateway to Ubuntu does not establish that every feature is independent of those dependencies.
+**Some things can't be moved.** Shutting down the Mac only works on the Mac. For things like that I built narrow routes, one for each ability. Each says what it does, where it's carried out, and what happens if the Mac's switched off. The answer to the last one must never be silence.
 
-For selected deployed components, I compared cryptographic file hashes with the intended source. This checks the bytes installed on disk. It is narrower than certifying an entire deployment, and it does not prove which version of every module an existing process has already loaded.
+## Is it running, or does it just look like it?
 
-## What the evidence established
+"The service is active" only means that the program hasn't crashed. It might be sitting there staring at the wall. So I check two more things:
 
-The 25 November review found the gateway service running, a fresh application heartbeat and connected states reported by its integrations. Selected installed components matched their source counterparts. Together, these observations support the claim that the Ubuntu deployment was operating when inspected.
+- **A heartbeat.** Hermes regularly notes "I'm still here", with the time. If the note's old, something's wrong, however green the light may be.
+- **A comparison.** I compare the fingerprints of the installed files with my saved originals. It's how you notice that what's running isn't what you thought you'd installed.
 
-They do not establish a new end-to-end delivery result. A connection state is an application report; successful delivery requires evidence from the operation itself. Similarly, a clean service result for a maintenance task is useful operational evidence, but a recovery claim needs a recovery test.
+On 25 November 2026 I went through all of this. The service was running, the heartbeat was fresh, and the files I'd picked out were the right ones.
 
-Earlier migration records include deployment and recovery checks. I treat those as dated historical acceptance, rather than continually renewing them whenever the service is still running. The conversation and calendar case study examines a separate recorded transaction and the limits of applying it to later revisions.
+## What still depends on the Mac
 
-## Result and verification boundary
+Not everything has moved. A few abilities still need the laptop, and Hermes also uses AI models from outside companies. If those are down, it's a very reliable server with very little to say.
 
-The result is an operating Ubuntu gateway with inspectable service state and selected component checks. The work strengthened my practical experience with Linux service management, release verification and the distinction between component health and a completed user task.
+I haven't measured how many hours a month it's available, so I'm not going to quote a percentage.
 
-I do not claim complete workstation independence, operation without external services, uninterrupted availability or acceptance of every optional feature. Those conclusions would require broader evidence than this review collected. The useful lesson is to choose a verification method that matches the claim: inspect service health for operation, compare installed bytes for deployment identity, and inspect completed work for feature acceptance.
+## What I learned
 
-## My role and use of AI
+You only find out what a program depends on when you move it. Until then, everything's in one place and it simply works.
 
-I used AI coding assistance for implementation, investigation and drafting. My role included choosing requirements, integrating the components, deciding which checks mattered and reviewing their results. Hermes Agent remains Nous Research's upstream project; this case study describes my adaptation and operation of it.
+And I've got into the habit of asking three questions rather than one. Is it running? Is it alive? Is it the version I think it is? I've had days when the answers were yes, no, and "which version did you mean?"
+
+*Built with AI coding tools. I decided on the requirements and on what had to be checked.*
 
 ## Versione italiana
 
-### Contesto e contributo
+### Il problema
 
-Ho personalizzato e distribuito su Ubuntu **Hermes Agent, progetto open source di Nous Research**. Il mio contributo riguarda migrazione, integrazioni, gestione delle dipendenze e verifica operativa. Il core dell'agente e il trasporto di messaggistica di base appartengono al progetto upstream.
+Hermes, il mio assistente AI personale, viveva sul mio portatile. Gli scrivo dal telefono e lui cerca informazioni, tiene il calendario e sbriga piccoli lavori. Funzionava benissimo finché non chiudevo il coperchio. A quel punto avevo un assistente addormentato in uno zaino.
 
-Il problema concreto era rendere la distribuzione comprensibile e gestibile. Il completamento di un comando di installazione non dimostra che l'applicazione continui a funzionare. Servivano osservazioni distinte sul processo, sullo stato applicativo e sui componenti effettivamente installati. Le conclusioni di questo articolo si riferiscono alla verifica del **25 novembre 2026**.
+A fine ottobre 2026 l'ho spostato su un piccolo computer di casa con **Ubuntu Linux**, che non dorme mai.
 
-### Scelte implementative
+Hermes è un programma gratuito e open source di Nous Research. Non l'ho scritto io. Io l'ho spostato, adattato, gli ho aggiunto le mie estensioni e lo tengo in funzione.
 
-Ho utilizzato servizi Linux gestiti per poter controllare il ciclo di vita dei processi e gli esiti delle esecuzioni. Ho affiancato a questi dati un heartbeat applicativo: un processo presente e un'applicazione che continua a segnalare attività sono evidenze diverse.
+### Che cosa c'era da fare
 
-Ho mantenuto esplicite anche le dipendenze delle capacità opzionali. Il gateway su Ubuntu non rende automaticamente indipendenti tutte le funzioni: alcune richiedono ancora servizi della workstation. Questo limite influenza il significato di uno stato positivo e il modo in cui descrivo il risultato.
+**Deve partire da solo.** Sul server Hermes è un vero servizio di sistema. Linux lo avvia all'accensione, lo riavvia se si blocca e tiene un diario di tutto.
 
-Per componenti selezionati ho confrontato gli hash crittografici dei file installati con quelli del sorgente previsto. Il confronto verifica i byte presenti su disco. Non equivale a certificare l'intera distribuzione né a conoscere la versione di ogni modulo già caricato da un processo.
+**Deve trovare i suoi attrezzi.** Un programma che gira da mesi sullo stesso computer si è abituato, senza dirlo, a trovarci cento cose. Sul computer nuovo non ci sono. Le scopri una alla volta, e manca sempre quella che avevi dimenticato.
 
-### Risultati e limiti
+**Certe cose non si possono spostare.** Spegnere il Mac si può fare solo sul Mac. Per questi casi ho costruito dei passaggi stretti, uno per ogni capacità. Ognuno dice che cosa fa, dove viene eseguito e che cosa succede se il Mac è spento. E la risposta all'ultima domanda non può mai essere il silenzio.
 
-La verifica del 25 novembre ha osservato il gateway in esecuzione, un heartbeat fresco e stati di connessione dichiarati dalle integrazioni. I componenti selezionati coincidevano con il sorgente. Queste osservazioni sostengono il funzionamento della distribuzione nel momento del controllo.
+### Funziona, o sembra soltanto?
 
-Non dimostrano una nuova consegna completa. Per questa serve l'esito dell'operazione specifica; uno stato di connessione, da solo, non basta. Anche un'attività di manutenzione terminata correttamente richiede una prova diversa prima di diventare una garanzia di recuperabilità.
+"Il servizio è attivo" significa solo che il programma non si è bloccato. Potrebbe essere lì a fissare il muro. Perciò controllo altre due cose:
 
-Le verifiche precedenti di migrazione e recupero restano prove storiche datate. Non le considero rinnovate dalla sola presenza del servizio. Il risultato attuale è un gateway Ubuntu operativo e verificabile, senza promesse di disponibilità continua, indipendenza completa dalla workstation o funzionamento senza servizi esterni.
+- **Il battito.** Hermes scrive regolarmente "ci sono ancora", con l'ora. Se il biglietto è vecchio qualcosa non va, per quanto la spia sia verde.
+- **Il confronto.** Confronto le impronte dei file installati con i miei originali. Così mi accorgo se quello che gira non è quello che credevo di aver installato.
 
-### Metodo di lavoro
+Il 25 novembre 2026 ho rifatto tutti i controlli. Il servizio girava, il battito era recente e i file scelti erano quelli giusti.
 
-Ho usato assistenza AI per codice, indagine e scrittura. Ho definito i requisiti, integrato i componenti e valutato le prove. Il progetto mi ha fatto esercitare nella gestione dei servizi Linux e nella scelta di controlli coerenti con il risultato dichiarato: stato del servizio, identità dei file e completamento di un'attività rispondono a domande differenti.
+### Che cosa dipende ancora dal Mac
+
+Non si è spostato tutto. Alcune capacità hanno ancora bisogno del portatile, e Hermes usa anche modelli AI di aziende esterne. Se quelli non rispondono, è un server affidabilissimo che ha ben poco da dire.
+
+Non ho misurato quante ore al mese è disponibile, quindi non do percentuali.
+
+### Che cosa ho imparato
+
+Da che cosa dipende un programma lo scopri solo quando lo sposti. Fino a quel momento è tutto in un posto e funziona e basta.
+
+E ora faccio tre domande invece di una. Sta girando? È vivo? È la versione che penso io? Ci sono stati giorni in cui le risposte erano sì, no e "quale versione, scusa?".
+
+*Realizzato con strumenti AI per la programmazione. Requisiti e controlli li ho decisi io.*

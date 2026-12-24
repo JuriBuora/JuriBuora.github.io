@@ -1,8 +1,8 @@
 ---
 layout: post
-title: "Coordinating On-Demand Workstation Requests and Readiness Checks"
+title: "Let My Always-On Server Wake My Laptop, With House Rules About Ringing the Bell"
 slug: "workstation-on-demand-case-study"
-summary: "How I implemented shared request coordination, bounded retries and readiness checks while distinguishing service recovery from an independently verified wake transition."
+summary: "My small server never sleeps, but the heavy work needs my laptop, which does. The server may now wake it: one caller at a time, three tries an hour, and a clear answer when nobody opens."
 date: 2026-11-25
 categories: portfolio-material
 number: 15
@@ -10,74 +10,88 @@ tags: [Automation, Concurrency, Reliability, StateManagement, Verification]
 portfolio: true
 ---
 
-## Context
+My AI assistant lives on a small server that's always on and isn't very strong. For the heavy work, such as running an AI model of my own or producing speech, it needs my laptop. The laptop is strong, and asleep as often as possible.
 
-I implemented an on-demand availability workflow for workstation-dependent capabilities. A request needs a clear outcome when the required service is not immediately ready, and overlapping requests should not each trigger independent recovery work.
+One morning I sent the assistant a job and got this back: `Mac delegation connection failed`. I looked for a broken connection. There wasn't one. The laptop had gone to sleep a few minutes before, and nobody had knocked.
 
-The main engineering decisions concerned coordination, bounded waiting and evidence. Sending an availability request is one action; observing the required service become ready is another. Establishing a physical transition from sleep is a separate claim again.
+## House rules for the doorbell
 
-This case study describes implementation and recorded metadata reviewed on **25 November 2026**. It does not present a newly completed automatic wake acceptance test.
+Waking a computer over the network is easy. The difficulty is several programs doing it at the same time, over and over. So there's now one shared bell with a few rules:
 
-## Coordinating requests
+- **One caller at a time.** If somebody's already ringing, the others wait, though not for ever.
+- **A pause of 30 seconds** between two attempts.
+- **Three attempts an hour at most, for everyone together.** Failed ones count as well. If each program had its own three, the laptop would never get any sleep.
+- **A switch** with which I can turn off the whole thing.
 
-The implementation checks service health first. If the service is already available, it can continue without requesting a transition. An explicit policy controls whether an unavailable service can enter the on-demand request path.
+First of all it looks to see whether the laptop's awake anyway. In that case it doesn't ring, and the check costs 0.11 seconds.
 
-A shared lock coordinates overlapping callers. Waiting is bounded, and a cooldown plus attempt limits prevent repeated requests from turning into unrestricted recovery activity. Rate limiting applies to attempts, including unsuccessful ones, rather than counting only successful outcomes.
+And if I'm only asking how a job is getting on, or cancelling one, it's left to sleep. A question shouldn't switch on a fan in the next room.
 
-After making a request, the workflow polls the required service for readiness and records a terminal result. The journal captures request attempts, readiness or failure and elapsed time. It preserves an unknown pre-request sleep state as unknown; the service being unavailable is not enough to infer that the workstation was asleep.
+## What it says when nobody opens
 
-## Power-state observations
+The old message told me about *its* problem. I needed to know what it meant for *mine*: is something running over there now? If I send it again, does it run twice?
 
-I also implemented native power-state measurements so that reporting can distinguish different kinds of observations. Temporary power assertions are checked against their originating process, start time and duration. This avoids attributing an unrelated assertion to a previous temporary hold.
+It now says: *The laptop couldn't be woken. No job was started. You can safely try again.*
 
-When an independent reading is unavailable, the reporting path preserves that uncertainty. A missing or unparseable value should not silently become a confident statement about sleep, display state or the remaining duration of a hold.
+## "Reachable" doesn't mean "woken up"
 
-These measurements support interpretation. They do not themselves establish the completion of the task that originally requested the service.
+I also built a small diary that records when the laptop sleeps and why it stays awake. In doing so I came across a trap. If the laptop answers after I've rung, did my ringing wake it? Perhaps. Or it had been awake all along, and only the program I needed had been slow.
 
-## What the evidence established
+So if the diary doesn't know whether it was asleep, it says "unknown". It'd be easy to write "woken successfully" there. It'd look much better, too.
 
-The 25 November review found recorded automatic attempts that reached service readiness. Selected deployed request logic matched the reviewed implementation. These are observations of particular executions, rather than a measure of universal availability.
+## Did it work?
 
-Those records show that the automatic request and readiness paths have executed. They do not establish that the workstation was suspended before a request, or that the request caused a physical wake. Service recovery can have other explanations, and a readiness observation is not a measurement of useful-work completion.
+On 15 November 2026 I sent the laptop to sleep by hand, had it woken, and it then produced a usable piece of speech. By 25 November there were also automatic attempts in the diary at the end of which the laptop was ready.
 
-An earlier record dated **15 November 2026** documents a real sleep-and-wake cycle and a subsequent nonempty generated output. That is historical acceptance of a different observation sequence. It does not close acceptance of an automatic transition from sleep through completion of the requested work.
+What I hadn't yet seen in one piece was the complete scene: the laptop's verifiably asleep, a job arrives, the bell rings, the job gets done. I have all the parts. I didn't want to keep sending the laptop to bed just to be able to tick that off.
 
-## Result and verification boundary
+## What I learned
 
-The implemented result is coordinated on-demand requests with bounded recovery behaviour, explicit terminal outcomes and power-state reporting that preserves uncertainty. The work developed my practical understanding of concurrency, request lifecycle and the difference between an action and its measured effect.
+Nearly all of the work was in the word "politely". Waking takes one line. Taking turns, giving up in time, and saying clearly what did *not* happen: that's the rest of the program.
 
-**Independent acceptance of the full automatic sleep-to-useful-work transition remains open.** I do not claim energy savings, universal availability or an autonomous power policy from these records. No forced sleep or wake test was performed for the 25 November review.
-
-## My role and use of AI
-
-I used AI assistance to develop and investigate the workflow and to draft this account. My role included defining coordination requirements, integrating the checks and deciding what each recorded result could support. The verification boundary is part of the result: it keeps a useful implemented capability from becoming an unsupported physical-performance claim.
+*Built with AI coding tools. I made the house rules.*
 
 ## Versione italiana
 
-### Problema concreto
+### Il problema
 
-Ho implementato un flusso di disponibilità su richiesta per capacità che dipendono dalla workstation. Una richiesta deve avere un esito comprensibile quando il servizio necessario non è subito pronto. Richieste contemporanee devono inoltre coordinarsi, evitando di avviare recuperi indipendenti.
+Il mio assistente AI vive su un piccolo server sempre acceso e non molto potente. Per i lavori pesanti, come far girare un modello AI mio o generare una voce, ha bisogno del mio portatile. Il portatile è potente, e dorme appena può.
 
-Ho distinto invio della richiesta, disponibilità del servizio e transizione fisica dalla sospensione. Sono tre affermazioni che richiedono prove differenti. Questo articolo descrive implementazione e metadati riesaminati il **25 novembre 2026**, senza dichiarare una nuova accettazione completa del risveglio automatico.
+Una mattina ho mandato un lavoro all'assistente e mi ha risposto: `Mac delegation connection failed`. Ho cercato un guasto nella connessione. Non c'era. Il portatile si era addormentato pochi minuti prima, e nessuno aveva bussato.
 
-### Coordinamento e misure
+### Le regole del campanello
 
-Il flusso controlla prima lo stato del servizio: se è già disponibile, prosegue senza richiedere una transizione. Una policy esplicita decide se attivare il percorso su richiesta quando il servizio non risponde.
+Svegliare un computer attraverso la rete è facile. Il difficile è quando lo fanno più programmi insieme, in continuazione. Ora c'è un campanello unico, con qualche regola:
 
-Un lock condiviso coordina i chiamanti. Attesa limitata, intervallo di raffreddamento e limiti ai tentativi contengono il lavoro di recupero. I tentativi falliti contano nel limite. Dopo la richiesta, il flusso controlla la disponibilità e registra un esito terminale con il tempo trascorso.
+- **Uno alla volta.** Se qualcuno sta già suonando gli altri aspettano, ma non per sempre.
+- **Una pausa di 30 secondi** tra un tentativo e l'altro.
+- **Tre tentativi all'ora al massimo, per tutti insieme.** Contano anche quelli falliti. Se ogni programma avesse i suoi tre, il portatile non dormirebbe più.
+- **Un interruttore** con cui posso spegnere tutto.
 
-Lo stato di sospensione precedente resta sconosciuto quando non è stato misurato. L'assenza del servizio non viene trasformata automaticamente nella conclusione che la workstation fosse sospesa.
+Per prima cosa guarda se il portatile è già sveglio. In quel caso non suona, e il controllo costa 0,11 secondi.
 
-Le misure native dello stato energetico verificano anche l'origine delle asserzioni temporanee, confrontando processo, avvio e durata. Se una lettura non è disponibile, il sistema conserva l'incertezza invece di produrre un valore apparentemente preciso. Questi dati aiutano l'interpretazione, ma non certificano il completamento dell'attività richiesta.
+E se chiedo solo a che punto è un lavoro, o ne annullo uno, lo lascia dormire. Una domanda non dovrebbe accendere una ventola nella stanza accanto.
 
-### Risultati osservati e accettazione
+### Che cosa dice se nessuno apre
 
-La verifica del 25 novembre ha trovato tentativi automatici registrati conclusi con disponibilità del servizio. La logica distribuita selezionata coincideva con l'implementazione riesaminata. Sono osservazioni su esecuzioni specifiche dei percorsi di richiesta e controllo, non una misura di disponibilità universale.
+Il vecchio messaggio mi raccontava il *suo* problema. Io avevo bisogno di sapere che cosa voleva dire per il *mio*: adesso di là sta girando qualcosa? Se lo rimando, parte due volte?
 
-I record non dimostrano sospensione iniziale o causalità del risveglio. Una prova del **15 novembre 2026** documenta invece un ciclo fisico di sospensione e risveglio seguito da un output generato non vuoto. Resta un'accettazione storica distinta, non la verifica completa della transizione automatica fino al lavoro utile.
+Ora dice, in sostanza: *non sono riuscito a svegliare il portatile. Nessun lavoro è stato avviato. Puoi riprovare senza rischi.*
 
-**L'accettazione indipendente dell'intero percorso automatico resta aperta.** Non ricavo da questi dati risparmi energetici, disponibilità universale o una policy autonoma di gestione energetica. Per il riesame non sono stati forzati cicli di sospensione o risveglio.
+### "Risponde" non vuol dire "l'ho svegliato io"
 
-### Contributo personale
+Ho costruito anche un piccolo diario che registra quando il portatile dorme e perché resta sveglio. E ho trovato un tranello. Se il portatile risponde dopo che ho suonato, l'ho svegliato io? Forse. Oppure era sveglio da sempre, ed era lento solo il programma che mi serviva.
 
-Ho usato assistenza AI per sviluppo, indagine e testo. Ho definito requisiti di coordinamento, integrato i controlli e valutato quali conclusioni fossero sostenute dagli esiti. Il risultato dimostrabile comprende richieste coordinate, recupero limitato ed evidenze che distinguono azione, disponibilità e stato fisico.
+Perciò, se il diario non sa se dormiva, scrive "sconosciuto". Sarebbe facile scrivere "svegliato con successo". Farebbe anche una figura molto migliore.
+
+### Ha funzionato?
+
+Il 15 novembre 2026 ho mandato a dormire il portatile a mano, l'ho fatto svegliare, e poi ha prodotto un audio utilizzabile. Entro il 25 novembre nel diario c'erano anche tentativi automatici al termine dei quali il portatile era pronto.
+
+Quello che non avevo ancora visto tutto insieme era la scena completa: il portatile dorme davvero, arriva un lavoro, suona il campanello, il lavoro viene fatto. I pezzi ci sono tutti. Non volevo continuare a mandarlo a letto solo per mettere una spunta.
+
+### Che cosa ho imparato
+
+Quasi tutto il lavoro stava nella parola "educatamente". Per svegliare basta una riga. Fare a turno, smettere in tempo e dire chiaramente che cosa *non* è successo: quello è il resto del programma.
+
+*Realizzato con strumenti AI per la programmazione. Le regole di casa le ho fatte io.*

@@ -1,43 +1,66 @@
 ---
 layout: post
-title: "Training Report: Wireshark Packet-Capture Triage and Evidence Handoff"
-summary: "A bounded training report on inspecting a supplied sample.pcap in Wireshark, documenting visible network facts, and identifying what the capture cannot prove."
+title: "Training Report: What a 200-Packet Network Recording Shows, and What It Doesn’t"
+summary: "A short analyst report on a practice network recording. It shows an SSH connection between two computers. It doesn’t show whether anyone did anything wrong, and the report says what to check next."
 date: 2026-10-05
 categories: reports
 tags: [Cybersecurity, Reports, Wireshark, PacketAnalysis, NetworkSecurity, IncidentResponse, Evidence]
 number: 10
 ---
 
-## Executive summary
+## Summary in plain language
 
-This report documents a training exercise using the course-provided `sample.pcap` capture in Wireshark. The capture displayed 200 packets, including visible SSH/TCP traffic. I inspected representative Ethernet, IPv4, TCP, and SSH fields and prepared a bounded analyst handoff.
+I was given a recording of network traffic, `sample.pcap`, as part of my cybersecurity course, and looked at it in Wireshark, a program for reading such recordings. It shows two computers connected by SSH, the usual way to log in to a machine from a distance.
 
-The result supports a network observation, not an incident verdict. The capture alone cannot prove that a login was unauthorised, that an endpoint was compromised, or that the traffic was malicious.
+That's all it shows. **There's no evidence in it of a break-in**, and none that rules one out. To find out more, you'd need the login records of the two computers.
 
-## Scope and source
+This was a training exercise with a prepared file. No live network, real company or real person was involved.
 
-The scope was limited to the supplied packet capture and the fields visible in Wireshark. The screenshots showed the packet list, a selected frame, the decoded protocol tree, and packet bytes. No live capture, production system, credential, or real-person identity was involved.
+| Item | Detail |
+| --- | --- |
+| What I looked at | One supplied recording, 200 packets |
+| Main observation | An SSH connection between two computers |
+| Security finding | None. The recording can't answer that question |
+| Next step | Compare with the login records |
 
-## Observations
+## What I saw
 
-1. Wireshark displayed a 200-packet view for the supplied file.
-2. The packet list included SSH traffic carried over TCP.
-3. A selected frame exposed Ethernet addresses, IPv4 source and destination, TCP source and destination ports, sequence information, and an SSH protocol section.
-4. The decoded fields could be compared with the underlying packet bytes.
+1. The file contains 200 packets, the small pieces in which data travels over a network.
+2. Some of them belong to SSH.
+3. I opened one of these and read it layer by layer: which devices on the local network, which internet addresses, which ports (the numbered doors of a computer), and then the SSH part itself.
+4. Below that, Wireshark shows the raw bytes, so anyone can check its reading against the original.
 
-## Interpretation
+## What I make of it
 
-The selected traffic is consistent with an SSH conversation. That is a useful lead for an analyst who needs to compare authentication logs, maintenance windows, asset ownership, and expected network paths.
+It looks like an ordinary SSH connection. System administrators use dozens of those every day. It's worth a second look only if one of these is true: nobody was supposed to be working at that time, the two computers shouldn't know each other, or the account belongs to somebody who has left.
 
-## Limitations
+The recording doesn't say anything about any of this.
 
-The source does not identify the endpoint owners or establish whether the connection was approved. It does not provide enough context to determine impact, persistence, or compromise. The report therefore makes no production-security finding.
+## What I can't tell from it
 
-## Recommended next evidence
+- who owns the two computers
+- whether the connection was allowed
+- what was done in it, since SSH is encrypted
+- whether anything happened before or after the recording
 
-For an authorised investigation, the next checks would be the relevant authentication events, account ownership, asset inventory, time synchronisation, expected administrative activity, and neighbouring traffic. Each result should be added to the timeline with its source and confidence.
+## What I'd check next
 
-## Conclusion
+In this order, and with permission:
 
-The exercise met its training objective: I can now turn a packet capture into a concise, reproducible observation while preserving the distinction between network evidence and security judgement.
+1. **The login records** on the computer that was contacted. Who logged in, and did it work the first time?
+2. **The owner** of that account. Were they working then?
+3. **The list of devices.** What are these two machines for?
+4. **The clocks.** If they're a few minutes apart, the recording and the login records won't fit together, and you'd be looking for a burglar who's only a time difference.
+5. **The traffic around it.** Did one of the two computers contact many others shortly before?
 
+Every answer goes into the timeline, with a note of where it came from.
+
+## Lessons
+
+- **"SSH" is an observation. "Attack" is a claim.** There's a lot of work between the two.
+- **A report without a finding is still useful** if the next person knows where to continue.
+- **Write down the packet number.** Then nobody has to believe you, they can look.
+
+## Limits of this report
+
+I worked from a file supplied by the course and from what Wireshark displayed. I didn't make the recording myself, so I can't say what's missing from it.

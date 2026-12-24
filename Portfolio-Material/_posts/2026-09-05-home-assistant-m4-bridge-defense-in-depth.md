@@ -1,43 +1,52 @@
 ---
 layout: post
-title: "Letting Home Assistant Wake and Sleep a Mac Without Handing It Broad Access"
-summary: "Wake and sleep treated as two separate trust decisions: wake adds no new authority, and sleep goes through a local-only bridge that can run one fixed command."
+title: "Gave My Smart Home a Button for Sleep Without Giving It the Keys to My Mac"
+summary: "My smart home can wake my Mac and send it to sleep. It can't do anything else to it. How I built two buttons with two very different levels of trust, and tried to break in afterwards."
 date: 2026-09-05
 categories: portfolio-material
 tags: [Cybersecurity, LeastPrivilege, DefenseInDepth, NetworkSecurity, HomeAutomation]
 number: 8
 ---
 
-## Summary
+My home runs on Home Assistant, a free program that looks after things such as the lights and the air conditioning. I wanted two more buttons in it: *wake the Mac* and *put the Mac to sleep*.
 
-Connecting a third-party home-automation platform (Home Assistant) to real power control over a personal machine (an M4 Mac) is a capability-creep risk by default: the obvious path is reusing an existing broad credential. Instead, wake and sleep were treated as two separate trust decisions. Wake got the absolute minimum — a single boolean action with zero new authority added anywhere. Sleep, deliberately deferred to its own build, got a purpose-built, loopback-only bridge service with a fixed command surface, no shell or SSH capability, non-root systemd sandboxing, root-owned secrets, and negative-path verification proving the boundary actually holds under attack conditions, not just under normal use.
+They look like twins. In terms of security they aren't even related.
 
-## Design Decisions
+## Waking is a doorbell
 
-- Wake and sleep were scoped as two independent capabilities rather than one combined "power control" feature, because they carry different consequences and don't need the same trust level.
-- The wake path (`script.wake_m4_mac`) does exactly one thing — `switch.turn_on` on an existing wake-on-LAN entity — with no sleep, shutdown, shell, SSH key, or credential added to Home Assistant at any point.
-- The sleep path was explicitly deferred at wake-implementation time with a documented boundary: do not copy the constrained M4 SSH key into the Home Assistant container; build a separate, narrowly allowlisted bridge instead.
-- The sleep bridge is bound to `127.0.0.1` only; Home Assistant's container reaches it via host networking, while the Tailnet and LAN cannot reach it at all — an architectural boundary, not a firewall policy that could later be misconfigured.
-- The bridge invokes only the existing constrained `/usr/local/bin/mac sleep` argv — no shell, no SSH key, no general command capability — identical in spirit to the wake path's minimalism, just extended to a second, more consequential action.
-- The bridge service runs as a non-root user, is systemd-sandboxed, and its token plus the Home Assistant secret are root-owned at mode `0600`, never tracked in version control or logged.
+To wake a computer over the home network, you send it a special signal. No password is needed, and the computer can't do anything with it except wake up. Nobody can do any harm with a doorbell, so this button was quickly built. It only wakes. It holds no key.
 
-## Evidence
+## Sleeping needs a key
 
-- Deployed Python and unit files were verified by SHA-256 hash against their committed source blobs, and the live `ExecStart` was confirmed to point at the installed release path rather than the working checkout.
-- Five targeted tests passed, including mocked timeout/nonzero subprocess handling, HTTP health/rejection controls, and fixed subprocess argv verification (confirming the command invoked can't be influenced by request data).
-- Negative-path verification, not just happy-path: a request with no token returned `401`; a request with a non-empty/malformed body returned `400`; a request from a real Tailnet address was refused outright, while Home Assistant's actual loopback health check succeeded.
-- The bridge's own service journal was scanned for its authentication token, with no match found — confirming the secret doesn't leak into its own logs.
-- The service was restarted with an observed PID change (not just a non-error exit code) and remained enabled and active, with Home Assistant's live API confirming `script.sleep_m4_mac` present and correctly wired.
-- No real sleep command was sent during verification, since the M4 was in active use — the first real invocation was deliberately left for a genuinely safe moment rather than forced during testing.
+To send a computer to sleep, you have to give it an order, and for that you need access. A key for this already existed on my little server. Copying it into Home Assistant would have taken five minutes.
 
-## Security Relevance
+But Home Assistant is a big program with lots of add-ons by lots of people. If somebody breaks in there one day, they should find light bulbs. Not a key to my computer.
 
-- **Capability scoping over convenience:** the easy path — reusing the wake automation's existing credential for sleep too — was explicitly rejected in favor of a narrower, purpose-built path, even though it took longer to build.
-- **Architectural network boundaries over policy boundaries:** binding to loopback only makes external reachability structurally impossible, rather than relying on a firewall rule that has to be correctly configured and stay that way.
-- **Complete mediation with a minimal action surface:** the bridge exposes exactly one fixed, non-shell command — there is no general execution capability anywhere in the chain from Home Assistant to the machine.
-- **Negative-path verification as the real test of a boundary:** confirming `401`/`400`/refused-external-origin behavior is what actually proves a security boundary holds; a passing happy-path test alone proves only that the feature works when used correctly.
-- **Deliberate incompleteness over forced completeness:** declining to send a real sleep command during testing, because the machine was in active use, prioritized not disrupting real work over checking a box marked "fully tested."
+A few hours earlier, before I'd even started on the second button, I had written in my notes: *do not copy the key into Home Assistant.* I know myself. By the afternoon it was lying there on the table looking very practical.
 
-## What I Learned
+## The errand boy
 
-The real security decision in this project wasn't any single technical control — it was the choice, made explicitly and in writing before the sleep feature existed, to treat it as needing its own scoped trust rather than inheriting the credential already sitting there from the wake feature. Every technical control that followed (loopback binding, fixed argv, non-root sandboxing, negative-path tests) was downstream of that one decision to say no to the convenient path. Defense in depth is often described as layering technical controls; this project was a reminder that the first and most important layer is often just refusing to reuse more trust than a new capability actually needs.
+Instead I built a tiny service that knows exactly one order: *put the Mac to sleep.* You can't ask it for anything else, or add anything to the order.
+
+- It listens only inside the server itself. The rest of the network can't reach it at all.
+- Whoever asks has to know a secret code.
+- It doesn't run with administrator rights.
+- The code is in a file only the administrator can read, and never turns up in the logs.
+
+## Trying to break in
+
+A test that only shows the button working tells you nothing about the lock. So I tried the wrong things:
+
+- without the code: refused
+- with a garbled request: refused
+- from another device: couldn't even connect
+
+I searched its logs for the secret code. It wasn't there. Five automatic tests cover the rest, for example what happens if the Mac doesn't answer.
+
+What I hadn't done when I finished was press the button for real. I was working on that Mac at the time. So I wrote "not tested yet" next to it.
+
+## What I learned
+
+Access rarely grows through one big decision. It grows because there's already a key lying there. The most important security step in this project was a sentence in my notes, written before I was tempted.
+
+*Built with AI coding tools. I drew the line between the two buttons.*

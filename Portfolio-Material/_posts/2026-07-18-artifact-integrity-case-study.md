@@ -1,47 +1,43 @@
 ---
 layout: post
-title: "Sharing an Agent's Output Files Safely: Expiring Links and Hash Checks"
-summary: "A way to hand one task's report to one recipient without giving storage access: single-purpose expiring links, integrity checks before delivery, and durable delivery state."
+title: "Shared an AI Agent's Files Through Links That Expire and Notice Tampering"
+summary: "When my AI agent finishes a report, someone may need that one file, not my whole disk. I built links that open one file, expire, can be cancelled and refuse to serve a changed file."
 date: 2026-07-18
 categories: portfolio-material
 tags: [Cybersecurity, Integrity, SecureDelivery, Hashing, Authorization]
 number: 2
 ---
 
-## Summary
+My AI agent sometimes produces a file: a report, say, or a PDF. Somebody needs to get it. The lazy way is to give them access to the folder. But then they also have access to everything else that's in it, today and next month.
 
-I extended the supervised-agent design with a controlled way to share task artifacts. The central problem was simple: a completed task may produce a report or file, but giving broad storage access to a recipient is unnecessary and unsafe.
+It's the difference between handing somebody a parcel and handing them the key to the warehouse. I wanted to build the parcel.
 
-The solution used one-purpose, expiring artifact links, integrity checks before delivery, and durable delivery state. The result is a design that demonstrates authorization, integrity, logging, and recovery working together.
+## How it works
 
-## Design Decisions
+Each finished file gets its own link. The link has a long random code in it, and that code is good for:
 
-- One token maps to one artifact only.
-- Tokens expire after a fixed period and can be revoked.
-- The database stores a SHA-256 value of the token, never the token itself.
-- The artifact's size and SHA-256 digest are recorded as evidence.
-- A download re-hashes the served bytes and fails closed if the file changed after registration.
-- Only the linked artifact is reachable; logs, backups, and arbitrary paths are not exposed by the delivery route.
-- File delivery requires a completed task, a sealed result contract, a permitted size, successful hash verification, and destination confirmation.
+- **one file.** Not the folder, not the logs, not the backups.
+- **a limited time.** After that it's dead. The file itself stays where it is.
+- **as long as I like it to be.** I can cancel it early.
 
-## Evidence
+Two details matter more than they look.
 
-- A fresh-process test retrieved byte-identical content using a valid link.
-- Forged, expired, and revoked links were refused.
-- An expiry test confirmed that a link can expire without deleting the original artifact.
-- Crash and repeat-delivery tests confirmed a recipient does not receive duplicate file messages.
-- The full verification suite passed 219 tests after the artifact-delivery phase.
+**I don't store the code itself.** I store its *hash*, a fingerprint calculated from it. If somebody stole my database, they'd have a list of fingerprints and not one working link. It's the same reason websites shouldn't store your password.
 
-## Security Relevance
+**The file has a fingerprint too.** It's taken when the job is finished, and taken again at every download. If a single character has changed in between, the two don't match and the download is refused. I'd rather send nothing than send something that isn't what was approved.
 
-This work maps directly to practical security decisions:
+## How I tested it
 
-- **Authorization:** a token grants access to one defined object, not a file browser.
-- **Integrity:** hash verification detects tampering between recording and delivery.
-- **Confidentiality:** opaque tokens and narrow routes reduce accidental exposure.
-- **Accountability:** durable access and delivery metadata makes investigation possible.
-- **Resilience:** the system distinguishes a delivery attempt from a confirmed delivery, which makes safe recovery possible after a crash.
+I tried to get in as somebody who shouldn't:
 
-## What I Learned
+- With a valid link: I got exactly the same file, byte for byte.
+- With an invented link, an expired one and a cancelled one: refused, all three.
+- With a crash in the middle of sending: the recipient didn't get the file twice.
 
-An expiring link is not automatically secure. The surrounding details decide whether it is a capability with clear boundaries or just an untracked shortcut into storage. I learned to make those details explicit: scope, expiry, revocation, hashing, size limits, audit records, and duplicate-safe recovery.
+After this step the project had 219 automatic tests, all passing. They ran on sample files. The links weren't open to the public.
+
+## What I learned
+
+"The link expires" sounds safe, and on its own it isn't. An expiring link to the entire folder is still a link to the entire folder. What makes it safe is a handful of dull answers: to which file, for how long, who can cancel it, and what happens if the file isn't the same any more.
+
+*Built with AI coding tools. I set the requirements and checked the results.*

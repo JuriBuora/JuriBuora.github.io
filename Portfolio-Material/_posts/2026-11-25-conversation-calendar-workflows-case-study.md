@@ -1,8 +1,8 @@
 ---
 layout: post
-title: "Building Conversation-to-Calendar Workflows with Readback Checks"
+title: "Taught My AI Assistant to Turn Chats into Calendar Events, Then Check Its Own Work"
 slug: "conversation-calendar-workflows-case-study"
-summary: "How I integrated bounded conversation context, date validation, checked calendar writes and persistent notification retries around Hermes Agent."
+summary: "“Dinner on Thursday at 8?” “Fine!” Somebody still has to put it in the calendar. My assistant now does, and it has to prove who's coming, which day was meant and that the entry is really there."
 date: 2026-11-25
 categories: portfolio-material
 number: 13
@@ -10,66 +10,88 @@ tags: [Automation, CalendarIntegration, DataValidation, APIs, Verification]
 portfolio: true
 ---
 
-## Context
+Most of my appointments are made in a chat. "Dinner on Thursday?" "Make it 8." "Fine!" Then everybody puts their phone away, and nobody writes it down.
 
-I built conversation and calendar integrations around **Nous Research's open-source Hermes Agent**. The aim was to turn relevant conversational context into carefully checked calendar actions, with a record of what happened when an operation needed to be retried.
+I taught Hermes, my personal AI assistant, to do that. It's based on the open-source program by Nous Research; the calendar part is mine.
 
-The difficult part is the transition from language to a durable action. A plausible interpretation can still contain the wrong date, duration or participant. A successful API call can also leave uncertainty about the resulting record. I treated extraction, validation, writing, readback and notification as separate stages.
+Understanding a chat is what AI is good at. It's also good at being wrong with great conviction. A wrong entry in a calendar is worse than none, as you believe it. So most of the work went into the checks.
 
-This account distinguishes implementation reviewed on **25 November 2026** from a completed transaction recorded on **15 November 2026**. No conversation content or calendar-entry details are reproduced.
+## Read all of it, but later
 
-## Implementation decisions
+One message isn't enough. "Make it 8" means nothing by itself. So Hermes reads the conversation as a whole, up to the last 40 messages from the last three days. And it waits until the chat has been quiet for 15 minutes, since people change their minds, usually right after they've agreed.
 
-Conversation capture uses bounded context rather than an unlimited history. Recent context, speaker information and existing calendar context help reconstruct a proposal, while validation checks whether the proposed participants and date or time expressions are supported by the input. The implementation includes conditions for postponing processing while a conversation is still developing.
+## The AI suggests, the program checks
 
-The calendar adapter validates event duration and handles time-zone rules explicitly. Ambiguous or nonexistent local times around daylight-saving transitions are rejected instead of silently converted into an unintended appointment.
+The AI model makes a suggestion: what, when, with whom. Then ordinary code, which has no imagination at all, goes through it:
 
-For calendar writes, deterministic identifiers support duplicate detection and recovery. A readback then compares the stored record with expected fields, including timing and the application's marker. An API success response and a verified stored result are separate pieces of evidence.
+- **Are these people really in the chat?** If somebody isn't, they're not coming to dinner.
+- **Was that day really mentioned, and that time?** The words have to be there in the messages. "At 5" isn't allowed to turn into 15:00 because it sounds more sensible.
+- **Did anyone say no?** Then they're left out.
+- **Does this hour even exist?** Twice a year the clocks change, and one hour is missing or comes twice. If it can't be decided, the entry's refused.
 
-Notification work is persisted with application state so that a later execution can retry it. This avoids relying only on transient process memory. Persisted retries improve recovery, but do not establish that every notification will appear only once or that an API acknowledgement means someone read it.
+## Write once, then look
 
-## Evidence and acceptance
+Every event gets a fixed number that's worked out from its contents. If the connection breaks and Hermes tries again, the calendar recognises the number, and I don't have two dinners.
 
-The 25 November review found the relevant workflows registered as enabled, recent executions recorded as successful, and selected installed files matching the inspected source. Aggregate state showed that new speaker-related fields were being written. These observations support deployment and execution of parts of the implementation; they do not measure conversational interpretation quality.
+After writing, it reads the entry back and compares it. "The calendar said OK" isn't enough for me. I want to know what's in it.
 
-A separate acceptance record dated **15 November** documents a genuine owner-requested calendar write, a single-result readback and notification API acceptance. It verifies that particular transaction on its then-current implementation. It does not establish a complete conversation-to-action exchange or certify the revisions reviewed on 25 November.
+And it can only write to *one* calendar, its own. It never deletes anything. If an appointment's no longer valid, it's marked as out of date.
 
-**The newer conversational features remain under normal-use validation.** Historical acceptance and focused synthetic checks are useful evidence, but neither substitutes for observing the revised workflow complete an appropriate genuine request.
+## Did it work?
 
-## Result and verification boundary
+On 15 November 2026 I asked it for a real appointment. It was written, found exactly once when read back, and the confirmation went out to my phone.
 
-The implemented workflow has explicit checks between a model's proposed interpretation and a calendar operation, plus durable notification state for recovery. This was practical work in API integration, data validation, time handling and retry behaviour.
+On 25 November I tested the part that reads conversations with 15 invented chats, and it got all 15 right. There were 125 automatic tests as well, all passing.
 
-I do not claim that every interpretation is correct, that every notification is read or that retries cannot duplicate an effect. I also do not describe the extraction path as entirely local or available without external services. The defensible result is a checked integration with a dated successful transaction, while acceptance of the newer conversational behaviour continues through normal use.
+Invented chats are better behaved than real ones, though. So the calendar it writes to is one that I look through myself. And there's a known flaw: if it crashes at exactly the wrong moment, I might get the same notification twice. I can live with that.
 
-## My role and use of AI
+## What I learned
 
-I used AI assistance for implementation, investigation and writing. My contribution was adapting and integrating the workflows, defining validation requirements and reviewing evidence. Nous Research provides Hermes Agent and its upstream messaging foundations; I did not build those foundations from scratch.
+Let the AI do the understanding, and let boring code have the last word. The two of them make a good team, as they're bad at completely different things.
+
+*Built with AI coding tools. I decided on the rules and on what it isn't allowed to do.*
 
 ## Versione italiana
 
-### Problema e obiettivo
+### Il problema
 
-Ho sviluppato integrazioni conversazionali e calendario attorno a **Hermes Agent, progetto open source di Nous Research**. L'obiettivo era trasformare contesto pertinente in azioni sul calendario sottoposte a controlli, mantenendo uno stato persistente per le operazioni da ritentare.
+Quasi tutti i miei appuntamenti nascono in chat. "Cena giovedì?" "Facciamo alle 8." "Va bene!" Poi tutti mettono via il telefono e nessuno lo segna.
 
-Il passaggio dal linguaggio a una modifica duratura richiede più di una risposta plausibile. Data, durata e partecipanti possono essere interpretati male; anche una chiamata API riuscita va distinta dalla verifica del dato memorizzato. Per questo ho separato estrazione, validazione, scrittura, rilettura e notifica.
+Ho insegnato a farlo a Hermes, il mio assistente AI personale. Si basa sul programma open source di Nous Research; la parte del calendario è mia.
 
-### Implementazione
+Capire una chat è una cosa che all'AI riesce bene. Le riesce bene anche sbagliare con grande convinzione. Un appuntamento sbagliato in calendario è peggio di nessun appuntamento, perché ti fidi. Così la maggior parte del lavoro è andata nei controlli.
 
-La raccolta conversazionale usa un contesto limitato. Informazioni sul parlante, contesto recente e dati calendario già disponibili aiutano a ricostruire una proposta. I controlli verificano se partecipanti e riferimenti temporali trovano sostegno nell'input. Sono previste condizioni per rimandare l'elaborazione quando il dialogo sta ancora evolvendo.
+### Leggere tutto, ma dopo
 
-L'adapter calendario controlla la durata e tratta esplicitamente le regole del fuso orario. Gli orari locali ambigui o inesistenti durante il cambio dell'ora vengono rifiutati. Identificatori deterministici aiutano a riconoscere un'operazione già esistente; una rilettura confronta il risultato memorizzato con i campi attesi, inclusi tempi e marcatura applicativa.
+Un messaggio solo non basta. "Facciamo alle 8" da solo non vuol dire niente. Hermes legge quindi la conversazione intera, fino agli ultimi 40 messaggi degli ultimi tre giorni. E aspetta che la chat sia ferma da 15 minuti, perché la gente cambia idea, di solito subito dopo essersi messa d'accordo.
 
-Lo stato delle notifiche viene salvato insieme allo stato applicativo, così un'esecuzione successiva può riprendere il lavoro. Questa persistenza migliora il recupero, ma non garantisce unicità assoluta degli effetti o lettura della notifica.
+### L'AI propone, il programma controlla
 
-### Prove datate e risultato
+Il modello AI fa una proposta: che cosa, quando, con chi. Poi la esamina del codice normale, che non ha nessuna fantasia:
 
-Il controllo del **25 novembre 2026** ha osservato flussi abilitati, esecuzioni recenti registrate come riuscite e file installati selezionati coincidenti con il sorgente. Lo stato aggregato mostrava anche la scrittura di nuovi campi relativi al parlante. Sono prove di distribuzione ed esecuzione di parti del sistema, non una misura della qualità di comprensione.
+- **Queste persone sono davvero nella chat?** Chi non c'è non viene a cena.
+- **Quel giorno e quell'ora sono stati nominati davvero?** Le parole devono esserci nei messaggi. "Alle 5" non può diventare le 15 perché suona più sensato.
+- **Qualcuno ha detto di no?** Allora resta fuori.
+- **Quest'ora esiste?** Due volte l'anno cambia l'ora, e un'ora manca o arriva doppia. Se non si può decidere, l'evento viene rifiutato.
 
-Una ricevuta del **15 novembre 2026** documenta una richiesta autentica dell'owner, una scrittura sul calendario, una rilettura con risultato singolo e l'accettazione API della notifica. Vale per quella transazione e per l'implementazione di allora. Non certifica uno scambio conversazionale completo né le revisioni successive.
+### Scrivere una volta, poi guardare
 
-**Le nuove capacità conversazionali restano in validazione nell'uso normale.** Il risultato dimostrabile è un'integrazione con controlli e una transazione storica riuscita. Non prometto correttezza universale, assenza assoluta di duplicati, lettura delle notifiche o elaborazione interamente locale senza servizi esterni.
+Ogni evento riceve un numero fisso, calcolato dal suo contenuto. Se cade la connessione e Hermes riprova, il calendario riconosce il numero e io non mi ritrovo con due cene.
 
-### Contributo personale
+Dopo aver scritto, rilegge l'evento e lo confronta. "Il calendario ha detto OK" non mi basta. Voglio sapere che cosa c'è scritto.
 
-Ho usato assistenza AI per codice, indagine e testo. Il mio lavoro comprende integrazione, definizione dei controlli e valutazione dei risultati. Attribuisco a Nous Research il core Hermes e le basi di messaggistica upstream. Il valore tecnico del progetto è avere reso espliciti i passaggi e le prove necessari tra interpretazione e modifica di un dato.
+E può scrivere in *un solo* calendario, il suo. Non cancella mai niente. Se un appuntamento non vale più, viene segnato come superato.
+
+### Ha funzionato?
+
+Il 15 novembre 2026 gli ho chiesto un appuntamento vero. È stato scritto, alla rilettura c'era una volta sola, e la conferma è partita verso il mio telefono.
+
+Il 25 novembre ho provato la parte che legge le conversazioni con 15 chat inventate: 15 risposte giuste su 15. In più c'erano 125 test automatici, tutti superati.
+
+Le chat inventate però sono più educate di quelle vere. Per questo il calendario in cui scrive me lo riguardo io. E c'è un difetto noto: se si blocca proprio nel momento sbagliato, la stessa notifica può arrivarmi due volte. Ci posso convivere.
+
+### Che cosa ho imparato
+
+All'AI il compito di capire, al codice noioso l'ultima parola. Fanno una bella squadra, perché sono scarsi in cose completamente diverse.
+
+*Realizzato con strumenti AI per la programmazione. Le regole, e quello che non può fare, le ho decise io.*

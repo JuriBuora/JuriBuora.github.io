@@ -1,45 +1,42 @@
 ---
 layout: post
-title: "Stopping an AI Agent from Claiming Success It Cannot Prove"
-summary: "The verification layer around my agent supervisor: success needs evidence, checks fail closed, decision changes are shadow-tested, and recovery is rehearsed."
+title: "Stopped an AI Agent from Saying “Done” Without Proof"
+summary: "AI agents like to report success. I built checks that want to see the changed file and the test results first. The checker said no 36 times before it accepted a result."
 date: 2026-07-21
 categories: portfolio-material
 tags: [Cybersecurity, FailClosed, Verification, Automation, Integrity]
 number: 3
 ---
 
-## Summary
+If a program crashes, you know about it. It's the job that reports "all done" and isn't that costs you a week.
 
-I run a supervisor that lets local AI agents attempt real code and documentation tasks. The central risk is false assurance: an autonomous task that looks successful without being successful. This case study covers the verification layer I built and hardened around that risk — evidence-gated success, fail-closed checks, shadow evaluation for decision changes, and rehearsed recovery.
+I run AI agents that attempt real work on code and documents on my own computer. They're cheerful, and they're good at writing summaries. A summary that says a bug has been fixed looks just the same whether or not it has been.
 
-The design goal is one sentence: no automation may claim success it cannot prove, and no unproven change may reach shared state.
+So I made a rule for the program that supervises them: **nobody gets to say "done" without showing something.**
 
-## Design Decisions
+## What counts as proof
 
-- A task succeeds only with evidence: a real diff, executed tests, and a satisfied contract. Absence of evidence is failure, not a pass and not a crash.
-- Explain-only output can never satisfy a code-change contract; describing a fix is not applying one.
-- Verification checks are scoped to the task's declared paths, so unrelated repository activity cannot produce false alerts — a lesson paid for with a real false-positive streak.
-- Each concurrent task works in an isolated git worktree; results merge to main only after verification, and a failed task's compartment is discarded whole.
-- Every change carries provenance (task id, agent, timestamp), and each writable area has a documented, rehearsed rollback path.
-- Changes to the routing layer itself run in shadow mode first: recorded decisions on real traffic, zero execution rights, promotion only on filed evidence reports.
-- Lanes earn unattended status against written criteria; lanes that fail them carry a documented ban with reasons, discoverable where the wiring happens.
+For a code change, three things have to be there: a file that has really changed, tests that have really been run, and a result that fits what was asked. If one is missing, the job has failed. It isn't "probably fine".
 
-## Evidence
+A few other rules came out of real annoyances:
 
-- A hardening audit closed five distinct paths where a task could register success without proof, each now covered by a regression test.
-- The supervisor rejected thirty-six candidate results on evidence before accepting a verified one on attempt thirty-seven — the loop's "no" is demonstrated, which is what makes its "yes" meaningful.
-- A false-positive streak in the verifier was investigated, root-caused to an overbroad condition, scoped, and retested against a preserved known-bad case.
-- A deliberate rollback rehearsal exposed a missing step in a recovery document that confident prose had hidden.
-- Shadow-trial evidence reports recorded candidate-versus-live routing decisions across real tasks, including the disagreement analysis used for the promotion decision.
+- **Explaining isn't fixing.** An agent that describes the repair beautifully and changes nothing doesn't pass.
+- **Everyone gets their own copy.** Each job works in a separate copy of the project. If it fails, the copy is thrown away and nothing else has been touched. Only checked work is merged.
+- **Every change has a name on it:** which job, which agent, when.
+- **New decision rules watch before they act.** When I change how jobs are handed out, the new version first runs next to the old one and only writes down what it *would* have done. I compare, and then I decide.
 
-## Security Relevance
+## Did it work?
 
-- **Integrity:** success claims are bound to verifiable artifacts; empty-diff and untested paths fail closed.
-- **Containment:** worktree isolation bounds each task's blast radius; the merge gate is the trust boundary.
-- **Accountability:** provenance on every change makes investigation a lookup instead of archaeology.
-- **Safe evaluation:** shadow mode separates observation from action, the same discipline used for new detection rules.
-- **Tiered trust:** unattended operation is an earned privilege with written criteria and documented bans.
+An audit of the checker itself turned up **five** different ways to register a success without proof. I closed each one and gave it a test, so that it stays closed.
 
-## What I Learned
+In one run it turned down **36 results in a row** and accepted number 37. That sounds like a stubborn program, and it's my favourite number in this project. A checker that never says no isn't checking.
 
-False assurance is the failure mode that matters. Failures announce themselves; false successes have to be hunted, and the hunting question — "how could this path lie to me?" — turned out to be the most productive review technique I have used. I also learned that controls decay without exercise: the false-positive streak and the broken rollback doc were both found because something was tested, not because something was written.
+It was wrong as well. For a while it raised false alarms, because it was looking at files that had nothing to do with the job. I narrowed it down to the job's own files, and then tested it with an old, really broken case to make sure that it could still catch one.
+
+And when I practised undoing a change by following my own instructions, a step was missing. I'd read that document several times. It read very convincingly.
+
+## What I learned
+
+The most useful question I know for reviewing anything is: "How could this be lying to me?" Not out of malice. It's just that a green tick is easy to produce, and somebody has to ask what's behind it.
+
+*Built with AI coding tools. I decided what counts as proof.*

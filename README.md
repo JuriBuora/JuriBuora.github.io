@@ -14,15 +14,14 @@ The goal is to build evidence for junior cybersecurity roles by showing:
 - written reasoning, not just tool output
 - mistakes and corrections as part of the learning process
 
-I am not presenting myself as an expert. This is a structured record of becoming useful, honest, and employable while I keep studying.
+I'm not an expert yet, and I don't pretend to be. Every post should be readable by someone with no technical background, so open any one you like.
 
 ## Repository structure
 
 - `Blog/` - daily learning notes and reflections
 - `Labs/` - hands-on exercises and lab write-ups
-- `Diagrams-&-Notes/` - diagrams, models, and reference notes
-- `Reports/` - future structured reports
-- `Portfolio-Material/` - future recruiter-ready material
+- `Reports/` - finished documents: incident reports, audits and a risk assessment
+- `Portfolio-Material/` - case studies of the systems I built and run
 - `docs/templates/` - writing templates and workflow notes
 
 ## How this connects to the live site

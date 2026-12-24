@@ -4,6 +4,6 @@ title: "Portfolio Material"
 permalink: /Portfolio-Material/
 ---
 
-This page collects selected evidence from my cybersecurity learning log. Each item is grounded in a real lab, implementation, or investigation, and written to show the judgement behind the work rather than just a list of tools.
+Sixteen things I built, repaired or worked through, each told from beginning to end: what the problem was, what I did about it, whether it worked and what I learned.
 
-The strongest themes so far are Linux access control, detection-quality tuning, secure automation design, artifact integrity, and the habit of validating a result independently before trusting it.
+You don't need any technical knowledge to read them. Most are about Hermes, my personal AI assistant, and the small Linux server it lives on. A few are training exercises, and those say so.

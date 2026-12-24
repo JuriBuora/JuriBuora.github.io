@@ -100,5 +100,3 @@ Run the same day as the last fixes, on a clean build, with the same scenario.
 The audits were of my own app, on a simulator and a local service, in July 2026. The app has changed since. Findings 1 to 3 are security findings; 4 to 6 are quality findings that affect trust.
 
 *Written up on 1 October 2026 from the records made at the time. The date at the top places this report next to the events it describes.*
-
-<!-- 01-10-2026 22:59 -->

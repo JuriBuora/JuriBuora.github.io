@@ -1,8 +1,8 @@
 ---
 layout: post
-title: "Integrating Climate Approval with Durable Usage Reporting"
+title: "Made My Smart Home Ask Me Before It Turns On the Heating"
 slug: "climate-approval-reporting-case-study"
-summary: "How I integrated Home Assistant approval requests and persistent usage reports while separating operating-mode observations, delivery acknowledgements and physical actuation."
+summary: "My house may switch the air conditioning off by itself, but to switch it on it has to ask me first, on my phone. No answer means no. Plus a weekly report that admits what it doesn't know."
 date: 2026-11-25
 categories: portfolio-material
 number: 16
@@ -10,76 +10,84 @@ tags: [HomeAssistant, Automation, Authorization, DataQuality, Reporting]
 portfolio: true
 ---
 
-## Context
+I've got two air-conditioning units that also do the heating, and Home Assistant, a free program for smart homes, can control them. It could decide everything by itself. I tried something like that, and it didn't go well.
 
-I integrated climate automation with an owner-approval workflow and durable usage reporting around Home Assistant. The engineering challenge was to represent permission, command execution and measured behaviour as separate states, rather than treating an accepted request as proof that the physical action happened.
+An early version looked every five minutes to see whether everything was as planned. One day I switched a unit off by hand. Five minutes later it was back on. The program had politely corrected my mistake. That way it heated for about four hours for nobody.
 
-Reporting introduced a related distinction: time recorded in an operating mode is not energy consumption. A useful report must explain what its inputs support and retain uncertainty when observations are incomplete.
+Since then there's been one rule: **it may switch off by itself. To switch on, it has to ask.**
 
-This case study describes implementation and evidence reviewed on **25 November 2026**. It includes no operating programme or installation details.
+## How the asking works
 
-## Approval-state design
+I get a message on my phone with two buttons, yes and no.
 
-The approval bridge persists pending requests and resolves them into explicit outcomes. Approval, denial and expiry are distinct. The resolution operation checks that the request is still pending, so concurrent or repeated callbacks cannot simply overwrite a completed decision.
+- **No answer within 15 minutes means no.** If I'm in the cinema, nothing happens. That's the most important line in the program.
+- **Each question can only be answered once.** If I press yes twice, or find the old message the next day, nothing more happens.
+- **Only I can answer.** The program checks who pressed the button.
+- **It asks once and doesn't nag.** One question per zone and time slot.
 
-Callback handling checks the authorising identity before accepting a decision. The command path is separate from the stored approval result. That distinction matters when interpreting state: an approval record describes authorisation, while successful physical actuation requires additional evidence.
+It isn't that heating's dangerous. It costs money, though, and I live there. I'd like to be asked.
 
-Expiry handling prevents a pending decision from remaining actionable indefinitely. Persistent state also makes request resolution inspectable after the process that created the request is no longer the current execution.
+## The report
 
-## Reporting design
+In addition I get a report of how long each unit has been heating or cooling. It comes once a week, with a monthly one planned from January.
 
-The reporting workflow turns recorded mode changes into aggregates, applying calendar and time-zone boundaries explicitly. It carries incomplete coverage and unavailable time into the report instead of silently treating them as normal operation.
+There are two traps in that. The first: "ran for six hours in heating mode" isn't the same as electricity. In that time a unit may be working hard, or only blowing gently. So at first the report gave hours and nothing else. Since 21 December it's also included an estimate of consumption and cost, from the units' own counters and my electricity bill. It says "estimate" there, because it is one.
 
-The measure is **time in recorded operating modes**. It is not a measurement of electrical consumption, compressor runtime, comfort or savings. Keeping that definition visible makes the output easier to interpret and harder to overstate.
+The second: sometimes the data's missing, because a unit couldn't be reached, for example. A missing hour isn't zero hours. The report says how much is missing. Otherwise the week with the most faults would look like the most economical one.
 
-Report delivery uses persistent state. A durable reservation helps prevent repeated generation from sending the same report again, while a state for ambiguous delivery avoids blindly treating an uncertain send as a clean retry. These controls manage duplicate risk; they do not guarantee that duplication is impossible under every failure.
+It also remembers which reports have already been sent, so that I don't get the same one twice.
 
-## What was observed on 25 November
+## Did it work?
 
-The review found Home Assistant and the approval bridge running. Persisted request metadata demonstrated expiry handling, and the reporting archive contained aggregates through the preceding day. Existing report records included sent outcomes with delivery identifiers. A recorded report execution and archive execution had completed successfully.
+By 25 November 2026, two weekly reports had been sent. Unanswered questions expired after their 15 minutes, as they should.
 
-These observations support current operation of the inspected components, completed aggregation work and API-acknowledged report sending. A delivery identifier is not evidence that a report was read. Recorded climate states are also observations supplied by the software, rather than an independent physical measurement.
+One link of the chain I hadn't yet checked properly at that point: that after my yes, the unit on the wall really does start. The program sends the command, and the unit says it's understood. To be sure, I'd have to stand next to it and feel whether it's getting warm. And whether I'm saving money by all this, I don't know. I'd need last year's winter for comparison.
 
-I distinguish source implementation and observed component operation from acceptance of the complete automation behaviour. The latter needs evidence from the action itself.
+## What I learned
 
-## Result and verification boundary
+When something happens in the real world, a person's hand should count for more than the timetable. And with any automatic system I now ask: what does it do if I *don't* answer? With this one, it leaves me in peace.
 
-The implemented result combines explicit approval-state handling with persistent, clearly defined usage reports. It gave me practical experience in authorisation checks, atomic state changes, calendar-based aggregation and recovery from uncertain external results.
-
-**Physical actuation following owner approval remains unverified.** The evidence also does not establish temperature accuracy, energy savings or report reading. I do not infer these outcomes from a running service, an approval state or a report delivery identifier.
-
-The useful engineering result is a workflow that records decisions and preserves data limitations, together with completed aggregation and send evidence. Its verification boundary remains visible alongside that result.
-
-## My role and use of AI
-
-I used AI coding assistance for implementation, investigation and documentation. My role was defining the approval and reporting requirements, integrating the components and checking that public conclusions matched the evidence. Home Assistant is the existing automation platform; the case study describes my integration work around it.
+*Built with AI coding tools, on top of Home Assistant. I made the rules, after the four hours.*
 
 ## Versione italiana
 
-### Obiettivo
+### Il problema
 
-Ho integrato automazioni del clima, approvazione dell'owner e report persistenti attorno a Home Assistant. Ho distinto autorizzazione, invio del comando e comportamento fisico misurato: una richiesta approvata non dimostra da sola che l'azione sia avvenuta.
+Ho due climatizzatori che fanno anche da riscaldamento, e Home Assistant, un programma gratuito per la casa intelligente, li può comandare. Potrebbe decidere tutto da solo. Ho provato qualcosa del genere e non è andata bene.
 
-Anche il reporting richiedeva una definizione precisa. Il tempo registrato in una modalità operativa non misura il consumo energetico. Le conclusioni di questo articolo si riferiscono al riesame del **25 novembre 2026**, senza descrivere programmi operativi o dettagli dell'installazione.
+Una prima versione controllava ogni cinque minuti che tutto fosse come previsto. Un giorno ho spento un climatizzatore a mano. Cinque minuti dopo era di nuovo acceso. Il programma aveva gentilmente corretto il mio errore. Così ha scaldato per circa quattro ore per nessuno.
 
-### Stato delle approvazioni
+Da allora c'è una regola: **può spegnere da solo. Per accendere, deve chiedere.**
 
-Il bridge salva le richieste in attesa e distingue approvazione, rifiuto e scadenza. La risoluzione controlla che la richiesta sia ancora pendente: callback ripetute o concorrenti non devono sovrascrivere liberamente una decisione già conclusa.
+### Come funziona la richiesta
 
-La gestione delle callback verifica l'identità autorizzata. Il percorso del comando resta distinto dall'esito di approvazione memorizzato. Questo permette di leggere correttamente lo stato: autorizzazione e attuazione fisica richiedono prove diverse.
+Mi arriva un messaggio sul telefono con due pulsanti, sì e no.
 
-La scadenza evita che una richiesta rimanga utilizzabile indefinitamente. La persistenza permette inoltre di esaminare le decisioni oltre la singola esecuzione che le ha generate.
+- **Se non rispondo entro 15 minuti, vale no.** Se sono al cinema non succede niente. È la riga più importante del programma.
+- **A ogni domanda si risponde una volta sola.** Se premo sì due volte, o ritrovo il messaggio il giorno dopo, non succede altro.
+- **Posso rispondere solo io.** Il programma controlla chi ha premuto.
+- **Chiede una volta e non insiste.** Una domanda per zona e fascia oraria.
 
-### Aggregazione e invio dei report
+Non è che scaldare sia pericoloso. Però costa, e in quella casa ci abito io. Mi fa piacere che me lo chiedano.
 
-Il reporting ricostruisce aggregati dai cambi di modalità registrati, trattando esplicitamente calendario e fuso orario. Copertura incompleta e tempo non disponibile restano visibili, senza diventare silenziosamente funzionamento ordinario.
+### Il resoconto
 
-La grandezza descritta è il **tempo nelle modalità operative registrate**. Non è una misura di consumi elettrici, attività del compressore, comfort o risparmio. Anche l'invio usa uno stato persistente: una prenotazione duratura aiuta a evitare ripetizioni, mentre un esito ambiguo impedisce di considerare automaticamente sicuro un nuovo tentativo. Sono controlli sul rischio di duplicazione, non una garanzia assoluta.
+Ricevo anche un resoconto di quanto ogni climatizzatore ha scaldato o raffreddato. Arriva ogni settimana, e da gennaio è previsto anche quello mensile.
 
-### Prove e limiti
+Qui ci sono due tranelli. Il primo: "sei ore in modalità riscaldamento" non è elettricità. In quel tempo può aver lavorato sodo o soffiato appena. Perciò all'inizio il resoconto dava solo le ore. Dal 21 dicembre c'è anche una stima di consumo e costo, basata sui contatori dei climatizzatori e sulla mia bolletta. C'è scritto "stima", perché è una stima.
 
-Il 25 novembre Home Assistant e bridge risultavano in esecuzione. I metadati persistenti mostravano richieste scadute; l'archivio conteneva aggregati fino al giorno precedente e report inviati con identificatori di consegna. Le esecuzioni registrate di archivio e report erano terminate correttamente.
+Il secondo: a volte i dati mancano, per esempio perché un climatizzatore non era raggiungibile. Un'ora mancante non è un'ora a zero. Il resoconto dice quanto manca. Altrimenti la settimana con più guasti sembrerebbe la più economica.
 
-Queste prove sostengono funzionamento dei componenti osservati, aggregazione completata e accettazione API degli invii. Non dimostrano lettura del report o una misura fisica indipendente. Distinguo implementazione e funzionamento dei componenti dall'accettazione dell'intero comportamento automatico, che richiede prove sull'azione stessa.
+Tiene anche nota dei resoconti già inviati, così non ricevo due volte lo stesso.
 
-**L'attuazione fisica dopo approvazione resta non verificata.** Non dichiaro accuratezza della temperatura, risparmi energetici o lettura dei report. Ho usato assistenza AI per sviluppo, indagine e documentazione, definendo requisiti e controllando la corrispondenza tra prove e conclusioni. Home Assistant rimane la piattaforma esistente su cui ho realizzato l'integrazione.
+### Ha funzionato?
+
+Entro il 25 novembre 2026 erano partiti due resoconti settimanali. Le domande senza risposta scadevano dopo i loro 15 minuti, come dovevano.
+
+A quel punto mi restava da controllare bene un anello della catena: che dopo il mio sì il climatizzatore sul muro parta davvero. Il programma manda il comando e il climatizzatore dice di aver capito. Per esserne sicuro dovrei mettermi lì accanto e sentire se scalda. E se con tutto questo risparmio, non lo so. Mi servirebbe l'inverno scorso per fare il confronto.
+
+### Che cosa ho imparato
+
+Quando una cosa succede nel mondo reale, la mano di una persona deve contare più del programma. E di ogni automatismo ora mi chiedo: che cosa fa se *non* rispondo? Questo mi lascia in pace.
+
+*Realizzato con strumenti AI per la programmazione, sopra Home Assistant. Le regole le ho fatte io, dopo quelle quattro ore.*

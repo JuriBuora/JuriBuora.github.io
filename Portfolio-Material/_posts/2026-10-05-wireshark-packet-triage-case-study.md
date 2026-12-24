@@ -1,6 +1,6 @@
 ---
 layout: post
-title: "From Packet Capture to Security Handoff: Wireshark Triage Case Study"
+title: "Read a Network Recording in Wireshark and Wrote It Up for the Next Analyst"
 slug: "wireshark-packet-triage-case-study"
 date: 2026-10-05
 categories: portfolio-material
@@ -15,34 +15,39 @@ tags:
 status: "training-complete"
 portfolio: true
 lab_type: "network-triage"
-summary: "A training case study showing how I used Wireshark and a supplied sample capture to record network observations, separate facts from interpretation, and prepare a defensible SOC handoff."
+summary: "A training exercise: 200 lines of recorded network traffic, and a colleague who needs to know what matters. I wrote down what I saw, what I think it means, and what the recording can't tell me."
 ---
 
-# From Packet Capture to Security Handoff
+Computers talk to each other in small packets, and you can record them. **Wireshark** is the program that lets you read the recording. For my Google Cybersecurity Certificate I was given one, `sample.pcap`, and I decided to treat it as if I had to hand it over to a colleague at the end of a shift.
 
-## Context
+It was a prepared practice file, not a real incident.
 
-As part of the Google Cybersecurity Certificate, I analysed a supplied `sample.pcap` file in Wireshark. The purpose was not to claim a live breach. It was to practise how a security analyst moves from a noisy packet list to a small, reviewable evidence set.
+## Two hundred lines, and now?
 
-## Method
+The first time you open such a file you see a table with hundreds of lines in cheerful colours, and you understand nothing. The trick is to choose *one* line and look at it properly.
 
-I inspected the packet list, selected representative SSH traffic, expanded the Ethernet, IPv4, TCP, and SSH sections, and recorded the fields visible in the frame. I treated the packet bytes and decoded protocol tree as evidence for what the capture contains, not evidence of attacker intent.
+I took one that belonged to **SSH**, which is the way to log in to a computer from a distance and control it. Wireshark opens a packet like a set of nested envelopes: the outer one says which device on the local network it's going to, the next has the internet addresses, the next the connection, and innermost is the SSH conversation itself. That part's encrypted. You see *that* they're talking, not what about.
 
-The case study uses three layers of language:
+## Three drawers
 
-- **Observed:** the selected frame decoded as Ethernet, IPv4, TCP, and SSH; TCP port 22 appeared in the conversation.
-- **Interpreted:** the endpoints exchanged traffic associated with an SSH session.
-- **Open:** the capture alone did not establish account authorisation, asset ownership, or malicious intent.
+It's very easy at this point to write "suspicious login found". So I sorted everything I had into three drawers:
 
-## Result
+- **What I saw.** A packet with these envelopes, and port 22, the usual door for SSH.
+- **What I make of it.** These two computers had an SSH connection.
+- **What I don't know.** Whether that person was allowed to. Whom the computers belong to. Whether anybody meant any harm.
 
-The outcome was a short training handoff that another analyst could reproduce: capture name, frame number, timestamp, endpoints, protocol stack, relevant port, nearby-frame context, and questions for authentication and asset logs.
+The third drawer was the fullest. The recording shows that somebody came through the door. It doesn't show whether it was the burglar or the caretaker.
 
-## Security Value
+## What I handed over
 
-The strongest portfolio result is the reasoning boundary. Network tooling can expose useful facts quickly, but it can also create false confidence if a protocol label is treated as a verdict. A defensible handoff makes the evidence and the uncertainty visible at the same time.
+A short note: the name of the file, the number of the packet, the time, who with whom, which port, and what was happening shortly before and after. In addition, the two questions somebody should follow up: what do the login records say, and whose machine is that?
 
-## Verification and Limits
+With that, a colleague can find the same line in a minute and carry on. They don't have to believe me. They can look.
 
-The source was a course-provided capture shown in Wireshark screenshots. It contained a 200-packet view and visible SSH/TCP traffic. This is a training case study, not a production investigation, and no real person or endpoint is identified.
+## What I learned
 
+The program is honest. It says "SSH". It's the person in front of it who's tempted to turn that into "attack", because it makes a better story.
+
+I've since found that the sentence "the recording can't tell us that" is one of the most useful in a report. It tells the next person exactly where to continue.
+
+The [full write-up](https://juribuora.com/report/10/) is among my reports.

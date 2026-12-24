@@ -23,7 +23,6 @@ author: Juri Buora  # Your full name
 # Navigation menu order
 header_pages:
   - Blog/index.md
-  - Diagrams-&-Notes/index.md
   - Labs/index.md
   - Reports/index.md
   - Portfolio-Material/index.md

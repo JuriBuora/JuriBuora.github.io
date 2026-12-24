@@ -1,42 +1,51 @@
 ---
 layout: post
-title: "Building an SSRF Guard for an Agent's Web Fetches, Then Finding Two Bypasses in It"
-summary: "I built the guard that stops an agent tool fetching internal addresses, ran an independent review of my own fix, and found two live bypasses before either was patched."
+title: "Built a Guard for My AI's Web Browser, Then Found Two Ways Past It"
+summary: "My AI agent can read web pages, so a web page could trick it into opening private ones. I built a guard, attacked my own work, and found two holes that all the passing tests had missed."
 date: 2026-08-02
 categories: portfolio-material
 tags: [Cybersecurity, SSRF, DNSRebinding, AppSec, IndependentReview]
 number: 5
 ---
 
-## Summary
+I built a tool that lets an AI agent open a web page and quote from it. You give it an address and it goes there.
 
-I built the outbound-fetch guard for an agent tool that reads and cites real web pages, then ran an independent security review against my own fix and found two further, live-confirmed bypasses in it before either was patched. This case study covers the guard's layered design, the two defects the review found, and why "the tests pass" was never treated as the same claim as "the hole is closed."
+That last sentence is the problem. My computer can reach places that a stranger on the internet can't: my router's settings page, for instance, or a service that only listens inside my own machine. If a stranger can choose the address, my helpful tool walks there on their behalf and reads the page out to them. This is called **server-side request forgery**, or SSRF. It's a con trick: you can't get into the building, so you ask someone who works there to fetch you something.
 
-## Design Decisions
+## The guard
 
-- Policy is a pure, separate layer: allowlist, private/internal address denial, and content-type restriction are decided before any network connection opens, and every decision is recorded as a receipt.
-- Address safety is checked against the resolved address, never the URL string — a hostname like `localhost` or a custom internal DNS entry is only safe to reject once it has actually been resolved.
-- Redirect handling treats every hop identically, including the first one — an IP-literal original URL gets the same validation as any later, discovered redirect target.
-- Chromium's DNS resolution is pinned for the actual fetch, so the address validated at policy-check time is the exact address connected to, closing the gap between "checked" and "connected."
-- robots.txt parsing matches directives to their correct `User-agent` group only, with directives preceding any group applying to none — a small correctness detail with real compliance consequences.
-- Fetches run in an isolated browser context, separate from any other automation session on the same machine.
+Before the tool opens anything, the guard looks up which computer the address really leads to, and refuses if it's a private one. It has to check the *real* destination, because a perfectly harmless-looking name can point to a private address.
 
-## Evidence
+It checks again at every redirect, when a page says "I've moved, go over there". And every decision is written down.
 
-- Independent acceptance review of the initial IP-pinning fix found two live-confirmed bypasses: a time-of-check/time-of-use gap where the *original* requested hostname's address was trusted without re-validation, and a redirect-handling gap where IP-literal URLs never triggered DNS-safety logic at all because no DNS lookup occurred for them.
-- Both defects were reproduced live — against a real Chromium instance and a real local HTTP server — before either was patched, following the principle that a passing test suite does not prove a bypass is closed if the tests share the code's own trust assumptions.
-- Both fixes were proven with dedicated regression tests using a shared, reusable loopback-fixture mock, so future changes to redirect or DNS handling are tested against real HTTP mechanics rather than a simplified stand-in.
-- IPv6 pinning was verified live against a real production IPv6-only site, closing a limitation that had previously only been unit-tested.
-- TLS certificate validation was confirmed intact throughout — expired, wrong-host, and self-signed certificates were all still correctly rejected, with no certificate-error bypass flag present anywhere in the fetch path.
-- Full regression suite: 158/158 passing after the defect fixes (155 prior plus 3 new), with a clean diff-whitespace check.
+All the tests passed. Then I had the guard reviewed as if I'd never seen it before, with one instruction: get past it.
 
-## Security Relevance
+## Hole number one: asking twice
 
-- **Defense in depth:** address safety is enforced at policy-check time, at connection time via DNS pinning, and at every redirect hop — no single layer is the only thing standing between an untrusted URL and an internal address.
-- **Time-of-check/time-of-use awareness:** the first defect is a textbook TOCTOU gap, closed by pinning the validated address rather than re-trusting a hostname across two separate resolutions.
-- **Complete mediation:** the second defect existed because one code path (IP-literal URLs) never passed through the safety check at all — every reachable path needs the same gate, with no exceptions for inputs that "shouldn't" need it.
-- **Adversarial self-review:** both defects were found by treating a fix as something to attack, not something to confirm, and by reproducing the attack live rather than trusting unit tests that encoded the same assumption the code did.
+The guard looked up the address, found it harmless and gave the all-clear. A moment later the browser looked up the same address *again*, by itself. Nothing guaranteed that it would get the same answer.
 
-## What I Learned
+An attacker who runs their own address book can give a harmless answer the first time and a private one the second. It's like checking somebody's ID at the door, after which they swap with their brother in the corridor.
 
-A security fix is a claim, and claims need proof, not confidence. The most dangerous phrase in this whole exercise was "already validated earlier" — both defects hid behind a version of that reasoning, in two different parts of the same fetch path. Independent review earns its value specifically by refusing to accept that reasoning without reproducing the bypass it implies.
+**The fix:** the browser is now told exactly which address was checked, and can't look it up itself.
+
+## Hole number two: the one who didn't need asking
+
+The check was built into the step where a name is turned into a number. But an address can also be *written* as a number from the start. Then there's nothing to look up, that step is skipped, and the check inside it never ran. The guard was standing at a door nobody had to use.
+
+**The fix:** numbers are checked too, before anything is opened.
+
+## Proof
+
+I didn't believe either of them until I had seen it. Both were carried out for real, against a real browser and a small web server on my own machine, *before* I repaired anything. Afterwards the same attacks were blocked, and three new tests make sure it stays that way: 158 out of 158.
+
+I also checked that the repair hadn't broken anything else. Web pages with expired or false certificates are still refused.
+
+Later rounds of review found more. The [full vulnerability report](https://juribuora.com/report/4/) covers five findings, and what's still untested.
+
+## What I learned
+
+Both holes were hiding behind the same sentence: "that has already been checked earlier." When I read that in my own notes now, I go and look at when, by whom, and what's happened since.
+
+And 155 passing tests hadn't seen either of them. The tests and the code had been written with the same idea in mind, so they had the same blind spot.
+
+*Built and reviewed with AI tools. The reviewer always started without knowing what the builder had assumed.*

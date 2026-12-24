@@ -29,3 +29,18 @@ Days 318-323, dated 25 to 30 December 2026, commit 643328d. Topics: dead alert p
 - Next free number is Day 324, next free date 31-12-2026.
 
 24-12-2026 15:20
+
+## All 323 posts rewritten for general readers
+
+Juri approved the style on 24-12-2026 after three before/after samples. Every post, Day 1 to Day 323, was rewritten one by one from its old text. Dates, addresses, file names and tags are unchanged. Titles changed; every post now has a `summary`.
+
+- Style rules: `handoff/BLOG_REWRITE_STYLE.md`. Tool: `scripts/apply-post-rewrite.py` (also writes the Obsidian copy). Ledger: `handoff/blog-rewrite-ledger.json`, 323 of 323.
+- The old texts are in Git history, before the first `docs: rewrite` commit. Last rewrite commit: 956777e.
+- Checked: date guard OK; 323 Obsidian copies byte-identical; no duplicate titles or summaries; strict future-dated Jekyll build OK.
+- juribuora.com deploy failed once: `src/test/bootstrap.test.tsx` was tied to the old wording of Day 243. The test now compares the page with its own shell. 82 tests pass. The release of Days 318-323 was rehearsed with `SYNC_TODAY=2026-12-30`: build and tests pass.
+- An edit to an old post does not start a juribuora.com build. The server timer only looks for missing new posts. Run the deploy workflow by hand or wait for the early-morning run.
+- Older copies of four notes (Days 4, 6, 16, 31) are in the Obsidian `.trash` folder. Left alone.
+- The rewrites were checked against the old posts, not against the original evidence again. Everyday comparisons in the openings are illustrations.
+- Labs (`Labs/_posts`) were not part of this request and keep the old style.
+
+24-12-2026 20:30

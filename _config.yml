@@ -7,7 +7,6 @@ description: >-
 baseurl: "" # the subpath of your site, e.g. /blog
 url: "https://juribuora.github.io/" # the base hostname & protocol for your site, e.g. http://example.com
 # Social media
-twitter_username: JBuora
 github_username:  JuriBuora
 linkedin_username: Juri-Buora
 facebook_username: Juri.Buora

@@ -44,3 +44,12 @@ Juri approved the style on 24-12-2026 after three before/after samples. Every po
 - Labs (`Labs/_posts`) were not part of this request and keep the old style.
 
 24-12-2026 20:30
+
+## Days 324-326 scheduled (26-12-2026)
+
+Dated 31-12, 01-01, 02-01. Topics: Hermes v1.1.1 upgrade, Baileys 7.3.0 test device (27 drops vs 2, counted from the live log over the same bytes), dry run that wrote state. Sources: ai-agent-laptop handoffs of 25-12 and commit 15e8c587.
+
+- Dropped topic: "memory review ran once a month". The live agent.log shows seven background reviews from 7 to 23 December, so the claim in the 24-12 handoff does not hold.
+- Next free number is Day 327, next free date 03-01-2027.
+
+26-12-2026 12:20
